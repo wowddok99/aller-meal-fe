@@ -7,6 +7,7 @@ import type {
   NotificationHistoryResponse as GeneratedNotificationHistory,
   PersonalizedMealQueryResponse as GeneratedPersonalizedMealQuery,
   PersonalizedMealResponse as GeneratedPersonalizedMeal,
+  ReplaceChildAllergensRequest as GeneratedReplaceChildAllergensInput,
 } from "@/generated/api/member/models";
 import type { ChildProfileResponse as GeneratedChildProfile } from "@/generated/api/member/models/childProfileResponse";
 import {
@@ -37,19 +38,21 @@ import type { SchoolResponse as GeneratedSchool } from "@/generated/api/public/m
 import { toSchoolSearchResult } from "@/components/public/school-search/school-search-adapter";
 import { ApiClientError } from "@/shared/api/api-client-error";
 
-export type ChildProfile = { id: string; name: string; grade: number; classNumber: number; schoolId: string; createdAt: string; updatedAt: string };
+export type ChildProfile = { id: string; name: string; grade: number; classNumber: number; schoolId: string; createdAt: string; updatedAt: string; version?: number };
 export type School = { id: string; neisSchoolCode: string; educationOfficeCode: string; name: string; address: string; region: string };
 export type SchoolSearchResult = { schools: School[]; page: number; pageSize: number; totalCount: number };
 export type CreateChildProfileInput = { name: string; grade: number; classNumber: number; schoolId: string };
 export type UpdateChildProfileInput = CreateChildProfileInput;
 export type Allergen = { code: number; name: string };
-export type ChildAllergen = { childId: string; allergenCodes: number[] };
+export type ChildAllergenStatus = GeneratedChildAllergen["status"];
+export type ChildAllergen = { childId: string; allergenCodes: number[]; status?: ChildAllergenStatus };
+type ReplaceChildAllergensInput = Required<GeneratedReplaceChildAllergensInput>;
 export type ChildNotificationPreference = { childId: string; emailEnabled: boolean; notificationTime: string; timezone: string; createdAt: string; updatedAt: string };
 export type UpdateChildNotificationPreferenceInput = { emailEnabled: boolean; notificationTime: string; timezone: string };
 export type PersonalizedMealItem = { name: string; rawText: string; displayOrder: number; labelingStatus: string; riskLevel: string; matchedAllergenCodes: number[] };
 export type MealOrigin = { ingredients: string[]; origin: string };
 export type PersonalizedMeal = { mealId: string; mealDate: string; mealType: string; sourceReceivedAt: string; labelingStatus: string; nutritionInfo: string; originInfo: string; origins?: MealOrigin[]; riskLevel: string; riskVersion: string; items: PersonalizedMealItem[] };
-export type PersonalizedMealQuery = { childId: string; schoolId: string; rangeStart: string; rangeEnd: string; collectionStatus: string; retryAfterSeconds: number; meals: PersonalizedMeal[]; pendingTargets: Array<{ mealDate: string; mealType: string }> };
+export type PersonalizedMealQuery = { childId: string; schoolId: string; rangeStart: string; rangeEnd: string; collectionStatus: string; retryAfterSeconds: number; meals: PersonalizedMeal[]; pendingTargets: Array<{ mealDate: string; mealType: string }>; allergenStatus?: ChildAllergenStatus; profileVersion?: number };
 export type PersonalizedMealMode = "today" | "daily" | "weekly";
 export type NotificationHistoryItem = Required<Pick<GeneratedNotificationHistoryItem, "notificationId" | "notificationDate" | "channel" | "reason" | "status" | "attemptCount" | "createdAt" | "updatedAt">> & Pick<GeneratedNotificationHistoryItem, "sentAt" | "failureCode">;
 export type NotificationHistory = Required<Pick<GeneratedNotificationHistory, "page" | "pageSize" | "totalCount">> & { notifications: NotificationHistoryItem[] };
@@ -66,7 +69,7 @@ function asMemberApiError(error: unknown, fallbackMessage: string): MemberApiErr
 }
 
 /** Converts an optional OpenAPI response into the UI model only when its identity is usable. */
-export function toChildProfile(response: GeneratedChildProfile | null | undefined): ChildProfile | undefined {
+export function toChildProfile(response: (GeneratedChildProfile & { version?: unknown }) | null | undefined): ChildProfile | undefined {
   if (!response?.id) return undefined;
 
   return {
@@ -75,6 +78,7 @@ export function toChildProfile(response: GeneratedChildProfile | null | undefine
     grade: response.grade ?? 0,
     classNumber: response.classNumber ?? 0,
     schoolId: response.schoolId ?? "",
+    version: typeof response.version === "number" && Number.isSafeInteger(response.version) && response.version >= 0 ? response.version : undefined,
     createdAt: response.createdAt ?? "",
     updatedAt: response.updatedAt ?? "",
   };
@@ -110,9 +114,16 @@ function toAllergen(response: GeneratedAllergen | null | undefined): Allergen | 
   return { code: response.code, name: response.name };
 }
 
-export function toChildAllergen(response: GeneratedChildAllergen | null | undefined): ChildAllergen | undefined {
+function readAllergenStatus(value: unknown): ChildAllergenStatus | undefined {
+  return value === "UNSET" || value === "NONE" || value === "SET" ? value : undefined;
+}
+
+export function toChildAllergen(response: Partial<GeneratedChildAllergen> | null | undefined): ChildAllergen | undefined {
   if (!response?.childId || !Array.isArray(response.allergenCodes) || !response.allergenCodes.every((code) => typeof code === "number")) return undefined;
-  return { childId: response.childId, allergenCodes: response.allergenCodes };
+  const { childId, allergenCodes } = response;
+  const status = readAllergenStatus(response.status);
+  const consistent = status && ((status === "SET") === (allergenCodes.length > 0));
+  return { childId, allergenCodes, ...(consistent ? { status } : {}) };
 }
 
 function requiredChildAllergen(response: GeneratedChildAllergen | null | undefined): ChildAllergen {
@@ -168,13 +179,15 @@ function toPersonalizedMeal(response: GeneratedPersonalizedMeal): PersonalizedMe
   };
 }
 
-function requiredPersonalizedMealQuery(response: GeneratedPersonalizedMealQuery | null | undefined): PersonalizedMealQuery {
+function requiredPersonalizedMealQuery(response: (GeneratedPersonalizedMealQuery & { profileVersion?: unknown }) | null | undefined): PersonalizedMealQuery {
   if (!response?.childId || !response.schoolId || !response.rangeStart || !response.rangeEnd || !response.collectionStatus) {
     throw new MemberApiError(0, "자녀 급식 응답이 올바르지 않습니다.");
   }
   return {
     childId: response.childId,
     schoolId: response.schoolId,
+    profileVersion: typeof response.profileVersion === "number" && Number.isSafeInteger(response.profileVersion) && response.profileVersion >= 0 ? response.profileVersion : undefined,
+    allergenStatus: readAllergenStatus(response.allergenStatus),
     rangeStart: response.rangeStart,
     rangeEnd: response.rangeEnd,
     collectionStatus: response.collectionStatus,
@@ -264,8 +277,15 @@ export async function getChildAllergens(childId: string): Promise<ChildAllergen>
   try { return requiredChildAllergen(await requestChildAllergens(childId)); }
   catch (error) { throw asMemberApiError(error, "자녀 알레르기 설정을 불러오지 못했습니다."); }
 }
-export async function replaceChildAllergens(childId: string, allergenCodes: number[], options?: { mutationErrorDisplay: "local" }): Promise<ChildAllergen> {
-  try { return requiredChildAllergen(await (options ? requestReplaceChildAllergens(childId, { allergenCodes }, options) : requestReplaceChildAllergens(childId, { allergenCodes }))); }
+export async function replaceChildAllergens(childId: string, input: ReplaceChildAllergensInput, options?: { mutationErrorDisplay: "local" }): Promise<ChildAllergen> {
+  try {
+    const response = await (options ? requestReplaceChildAllergens(childId, input, options) : requestReplaceChildAllergens(childId, input));
+    const result = toChildAllergen(response);
+    if (result?.childId !== childId || result.status !== input.status) {
+      throw new MemberApiError(0, "알레르기 설정 저장 결과를 확인하지 못했습니다.", "MUTATION_RESULT_UNKNOWN");
+    }
+    return result;
+  }
   catch (error) { throw asMemberApiError(error, "자녀 알레르기 설정을 저장하지 못했습니다."); }
 }
 export async function getChildNotificationPreference(childId: string): Promise<ChildNotificationPreference> {

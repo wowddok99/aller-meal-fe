@@ -11,7 +11,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useRef, useState } from "react";
-import { AuthApiError, getAuthErrorMessage, login, requestEmailVerification } from "@/lib/auth-api";
+import { AuthApiError, getAuthErrorMessage, login, requestEmailVerification, type LoginResponse } from "@/lib/auth-api";
+import { getAccountProfile } from "@/generated/api/member";
 import { ApiNotice } from "@/components/api-notice";
 import { PageHeading } from "@/components/page-heading";
 import { getLoginSuccessDestination } from "@/shared/api/session-expired-redirect";
@@ -65,12 +66,16 @@ export function LoginForm() {
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const [resendMessage, setResendMessage] = useState("");
   const [isResending, setIsResending] = useState(false);
+  const [loginCompleted, setLoginCompleted] = useState(false);
+  const loginResult = useRef<LoginResponse | null>(null);
+  const submitPending = useRef(false);
   const resendPending = useRef(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitPending.current) return;
     const normalizedEmail = email.trim().toLowerCase();
-    const errors = validate(normalizedEmail, password);
+    const errors = loginResult.current ? {} : validate(normalizedEmail, password);
 
     setFieldErrors(errors);
     setErrorMessage("");
@@ -78,16 +83,34 @@ export function LoginForm() {
     setResendMessage("");
     if (Object.keys(errors).length > 0) return;
 
+    submitPending.current = true;
     setIsSubmitting(true);
     try {
-      const response = await login({ email: normalizedEmail, password, rememberMe });
+      if (!loginResult.current) {
+        loginResult.current = await login({ email: normalizedEmail, password, rememberMe });
+        setLoginCompleted(true);
+        setPassword("");
+      }
+      const response = loginResult.current;
+      const profile = response.userStatus === "WITHDRAWAL_PENDING" ? undefined : await getAccountProfile({ cache: "no-store" });
       const next = new URLSearchParams(window.location.search).get("next");
-      router.push(getLoginSuccessDestination(response, next, window.location.origin));
+      router.push(getLoginSuccessDestination(response, next, window.location.origin, profile));
       router.refresh();
     } catch (error) {
-      setErrorMessage(getLoginError(error));
-      if (error instanceof AuthApiError && error.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(normalizedEmail);
+      if (loginResult.current) {
+        if (error instanceof AuthApiError && (error.status === 401 || error.sessionExpired || ["SESSION_CHANGED", "SESSION_INACTIVE"].includes(error.code))) {
+          loginResult.current = null;
+          setLoginCompleted(false);
+          setErrorMessage("로그인 상태가 변경되었습니다. 다시 로그인해 주세요.");
+        } else {
+          setErrorMessage("로그인은 완료했지만 계정 정보를 불러오지 못했습니다. 다시 확인해 주세요.");
+        }
+      } else {
+        setErrorMessage(getLoginError(error));
+        if (error instanceof AuthApiError && error.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(normalizedEmail);
+      }
     } finally {
+      submitPending.current = false;
       setIsSubmitting(false);
     }
   };
@@ -110,7 +133,7 @@ export function LoginForm() {
 
   return (
     <section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#101419] md:p-8">
-      <PageHeading title="로그인" description="이메일과 비밀번호를 입력해 주세요." />
+      <PageHeading title="로그인" description={loginCompleted ? "계정 정보를 확인해 주세요." : "이메일과 비밀번호를 입력해 주세요."} />
       <form
         className="mt-6 flex flex-col gap-5"
         noValidate
@@ -133,7 +156,7 @@ export function LoginForm() {
               type="email"
               autoComplete="email"
               maxLength={320}
-              disabled={isSubmitting}
+              disabled={isSubmitting || loginCompleted}
               value={email}
               onChange={(event) => { setEmail(event.target.value); setUnverifiedEmail(""); setResendMessage(""); }}
               placeholder="example@email.com"
@@ -170,7 +193,7 @@ export function LoginForm() {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
-              disabled={isSubmitting}
+              disabled={isSubmitting || loginCompleted}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="비밀번호를 입력해 주세요"
@@ -182,6 +205,7 @@ export function LoginForm() {
             />
             <button
               type="button"
+              disabled={isSubmitting || loginCompleted}
               onClick={() => setShowPassword((value) => !value)}
               className="rounded-md p-1 text-zinc-400 hover:text-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 dark:hover:text-zinc-200"
               aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
@@ -205,7 +229,7 @@ export function LoginForm() {
 
         <div className="-mb-2 -mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <label className="flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-zinc-500 dark:text-zinc-400">
-            <input type="checkbox" checked={rememberMe} disabled={isSubmitting} onChange={(event) => setRememberMe(event.target.checked)} className="peer sr-only" />
+            <input type="checkbox" checked={rememberMe} disabled={isSubmitting || loginCompleted} onChange={(event) => setRememberMe(event.target.checked)} className="peer sr-only" />
             <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-mint-500 bg-white text-mint-500 peer-checked:[&>svg]:block peer-focus-visible:ring-2 peer-focus-visible:ring-mint-500 peer-focus-visible:ring-offset-2 dark:bg-zinc-900 dark:peer-focus-visible:ring-offset-zinc-900">
               <Check className="hidden h-3 w-3" strokeWidth={4} />
             </span>
@@ -234,7 +258,7 @@ export function LoginForm() {
           {isSubmitting ? (
             <LoaderCircle className="h-5 w-5 animate-spin" />
           ) : null}
-          {isSubmitting ? "로그인 중" : "로그인"}
+          {isSubmitting ? (loginCompleted ? "계정 확인 중" : "로그인 중") : loginCompleted ? "계정 다시 확인" : "로그인"}
         </button>
       </form>
 

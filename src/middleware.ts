@@ -8,5 +8,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/children/:path*", "/admin/:path*"],
+  matcher: ["/children/:path*", "/admin/:path*", "/student/:path*"],
 };

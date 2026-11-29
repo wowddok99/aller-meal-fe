@@ -4,7 +4,7 @@ import { LoginLink } from "@/components/auth/login-link";
 
 import { SuccessToast, useSuccessToast } from "@/components/success-toast";
 
-import { RefreshCw, Bell, ChevronRight, History, LoaderCircle, MoreVertical, Pencil, Plus, ShieldCheck, Trash2, UsersRound, Utensils } from "lucide-react";
+import { RefreshCw, LoaderCircle, Plus, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,6 +13,8 @@ import { runMutationDialogAction } from "@/components/mutation-dialog-action";
 import { ApiNotice } from "@/components/api-notice";
 import { PageHeading } from "@/components/page-heading";
 import { ChildProfile, deleteChild, getChildren, getSchool, MemberApiError } from "@/lib/member-api";
+import { MemberManagementCard } from "./member-management-card";
+import { MemberManagementMenu } from "./member-management-menu";
 import { consumeChildSaveNotice } from "./allergen-save-notice";
 
 function ChildSkeleton() {
@@ -36,9 +38,7 @@ export function ChildrenList({ requestedChildId, allergenSaved, settingsSaved }:
   const { notice, notify: showNotice } = useSuccessToast();
   const [selectedChildId, setSelectedChildId] = useState<string | null>(requestedChildId ?? null);
   const pendingSaveRef = useRef<{ childId: string; message: string } | undefined>(undefined);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [schoolNames, setSchoolNames] = useState<Record<string, string>>({});
-  const menuRef = useRef<HTMLDivElement>(null);
   const deleteCancelRef = useRef<HTMLButtonElement>(null);
   const deletingRef = useRef(false);
 
@@ -115,22 +115,6 @@ export function ChildrenList({ requestedChildId, allergenSaved, settingsSaved }:
     return () => { active = false; };
   }, [selectedChild, schoolNames]);
 
-  useEffect(() => {
-    if (!openMenuId) return;
-    function closeOnOutsidePointerDown(event: PointerEvent) {
-      if (!menuRef.current?.contains(event.target as Node)) setOpenMenuId(null);
-    }
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpenMenuId(null);
-    }
-    document.addEventListener("pointerdown", closeOnOutsidePointerDown);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePointerDown);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [openMenuId]);
-
   return (
     <div className="mx-auto flex min-w-0 w-full max-w-[1220px] flex-col gap-5 px-5 pb-12 pt-5">
       <PageHeading title="자녀 관리" description="등록한 자녀의 급식과 알레르기 설정을 관리하세요." />
@@ -141,7 +125,7 @@ export function ChildrenList({ requestedChildId, allergenSaved, settingsSaved }:
             <div aria-label="관리할 자녀 선택" className="col-start-1 row-start-1 flex min-w-0 gap-2 overflow-x-auto py-1">
               {children.map((child) => {
                 const selected = child.id === selectedChild.id;
-                return <button key={child.id} type="button" aria-pressed={selected} onClick={() => { setSelectedChildId(child.id); setOpenMenuId(null); }} className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-[10px] border px-3 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${selected ? "border-mint-500 bg-mint-500/10 text-mint-700 dark:bg-mint-950/30 dark:text-mint-300" : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-zinc-700 dark:bg-[#101419] dark:text-zinc-300 dark:hover:text-white"}`}>{child.name}<span className="text-xs font-semibold opacity-70">{child.grade}-{child.classNumber}</span></button>;
+                return <button key={child.id} type="button" aria-pressed={selected} onClick={() => setSelectedChildId(child.id)} className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-[10px] border px-3 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${selected ? "border-mint-500 bg-mint-500/10 text-mint-700 dark:bg-mint-950/30 dark:text-mint-300" : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-zinc-700 dark:bg-[#101419] dark:text-zinc-300 dark:hover:text-white"}`}>{child.name}<span className="text-xs font-semibold opacity-70">{child.grade}-{child.classNumber}</span></button>;
               })}
             </div>
           )}
@@ -159,22 +143,27 @@ export function ChildrenList({ requestedChildId, allergenSaved, settingsSaved }:
           <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center dark:border-zinc-700 dark:bg-[#101419]"><span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"><UsersRound aria-hidden="true" className="h-6 w-6" /></span><h2 className="mt-3 text-base font-bold text-zinc-800 dark:text-zinc-100">등록된 자녀가 없어요</h2><p className="mt-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">자녀를 등록하고 자녀 급식과 알레르기 설정을 관리해 보세요.</p><Link href="/children/new" className="mt-5 inline-flex h-11 items-center rounded-[10px] border border-mint-500 px-5 font-bold text-mint-600 transition-colors hover:bg-mint-50 dark:text-mint-400 dark:hover:bg-mint-950/20">자녀 등록하기</Link></div>
         )}
         {!loading && !error && selectedChild && (
-          <>
-
-
-            <section aria-label={`${selectedChild.name} 자녀 관리`} className="overflow-visible rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#101419]">
-              <div className="flex items-center justify-between gap-4 border-b border-zinc-200 px-5 py-5 dark:border-zinc-800">
-                <div className="min-w-0"><h2 className="text-xl font-extrabold">{selectedChild.name}</h2><p className="mt-0.5 truncate text-sm font-semibold text-zinc-500 dark:text-zinc-400">{schoolNames[selectedChild.schoolId] ? `${schoolNames[selectedChild.schoolId]} · ` : ""}{selectedChild.grade}학년 {selectedChild.classNumber}반</p></div>
-                <div ref={menuRef} className="relative -mr-2"><button type="button" aria-label={`${selectedChild.name} 자녀 관리 메뉴`} aria-expanded={openMenuId === selectedChild.id} onClick={() => setOpenMenuId((current) => current === selectedChild.id ? null : selectedChild.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"><MoreVertical className="h-5 w-5" aria-hidden="true" /></button>{openMenuId === selectedChild.id && <div role="menu" className="absolute right-0 top-full z-20 mt-2 w-28 rounded-xl border border-zinc-200 bg-white p-1.5 text-left shadow-lg dark:border-zinc-700 dark:bg-[#151b22]"><Link role="menuitem" href={`/children/${selectedChild.id}`} onClick={() => setOpenMenuId(null)} className="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-bold text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"><Pencil className="h-4 w-4" />수정</Link><button type="button" role="menuitem" onClick={() => { setOpenMenuId(null); setTarget(selectedChild); setDeleteError(""); setDeleteOutcomeUnknown(false); }} className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-bold text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/20"><Trash2 className="h-4 w-4" />삭제</button></div>}</div>
-              </div>
-              <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                <Link href={`/children/${selectedChild.id}/meals`} className="group flex min-h-20 items-center gap-3 px-5 py-4 transition-colors hover:bg-mint-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint-500 dark:hover:bg-mint-950/10"><Utensils className="h-5 w-5 shrink-0 text-mint-600 dark:text-mint-300" /><div className="min-w-0 flex-1"><h3 className="font-extrabold">자녀 급식</h3><p className="mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">자녀의 알레르기 기준으로 급식 위험 여부를 확인합니다.</p></div><ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-mint-600 dark:group-hover:text-mint-300" aria-hidden="true" /></Link>
-                <Link href={`/children/${selectedChild.id}/allergens`} className="group flex min-h-20 items-center gap-3 px-5 py-4 transition-colors hover:bg-mint-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint-500 dark:hover:bg-mint-950/10"><ShieldCheck className="h-5 w-5 shrink-0 text-mint-600 dark:text-mint-300" /><div className="min-w-0 flex-1"><h3 className="font-extrabold">알레르기</h3><p className="mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">등록한 알레르기 항목을 관리합니다.</p></div><ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-mint-600 dark:group-hover:text-mint-300" aria-hidden="true" /></Link>
-                <Link href={`/children/${selectedChild.id}/notification-preference`} className="group flex min-h-20 items-center gap-3 px-5 py-4 transition-colors hover:bg-mint-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint-500 dark:hover:bg-mint-950/10"><Bell className="h-5 w-5 shrink-0 text-mint-600 dark:text-mint-300" /><div className="min-w-0 flex-1"><h3 className="font-extrabold">알림 설정</h3><p className="mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">급식 알림 수신 방식을 관리합니다.</p></div><ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-mint-600 dark:group-hover:text-mint-300" aria-hidden="true" /></Link>
-                <Link href={`/children/${selectedChild.id}/notifications`} className="group flex min-h-20 items-center gap-3 px-5 py-4 transition-colors hover:bg-mint-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint-500 dark:hover:bg-mint-950/10"><History className="h-5 w-5 shrink-0 text-mint-600 dark:text-mint-300" /><div className="min-w-0 flex-1"><h3 className="font-extrabold">알림 이력</h3><p className="mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">급식 알림 발송 결과를 확인합니다.</p></div><ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-mint-600 dark:group-hover:text-mint-300" aria-hidden="true" /></Link>
-              </div>
-            </section>
-          </>
+          <MemberManagementCard
+            label={`${selectedChild.name} 자녀 관리`}
+            name={selectedChild.name}
+            context={`${schoolNames[selectedChild.schoolId] ? `${schoolNames[selectedChild.schoolId]} · ` : ""}${selectedChild.grade}학년 ${selectedChild.classNumber}반`}
+            links={{
+              meals: `/children/${selectedChild.id}/meals`,
+              allergens: `/children/${selectedChild.id}/allergens`,
+              notificationSettings: `/children/${selectedChild.id}/notification-preference`,
+              notificationHistory: `/children/${selectedChild.id}/notifications`,
+            }}
+            mealLabel="자녀 급식"
+            mealDescription="자녀의 알레르기 기준으로 급식 위험 여부를 확인합니다."
+            menu={
+              <MemberManagementMenu
+                key={selectedChild.id}
+                label={`${selectedChild.name} 자녀 관리 메뉴`}
+                editHref={`/children/${selectedChild.id}`}
+                onDelete={() => { setTarget(selectedChild); setDeleteError(""); setDeleteOutcomeUnknown(false); }}
+              />
+            }
+          />
         )}
       </section>
 

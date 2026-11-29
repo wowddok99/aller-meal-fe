@@ -8,20 +8,21 @@ import { ApiNotice } from "@/components/api-notice";
 import { PageHeading } from "@/components/page-heading";
 
 import {
-  Check,
-  HelpCircle,
   Info,
   LoaderCircle,
   RefreshCw,
 } from "lucide-react";
 import { GuardedLink as Link } from "./guarded-link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AllergenNoneOption, AllergenOptions, AllergenSelectionHeading, AllergenSelectionSummary, AllergenUnsetNotice } from "./allergen-selection";
+import { MemberSettingsActions } from "./member-settings-actions";
 import { useMutationRecovery } from "./mutation-recovery";
 import { useUnsavedChangesGuard } from "./edit-navigation-guard";
 import { createAllergenSaveNotice, consumeChildRegistrationNotice } from "./allergen-save-notice";
 import {
   Allergen,
+  ChildAllergen,
   ChildProfile,
   School,
   getAllergens,
@@ -57,7 +58,8 @@ export function ChildAllergenSettings({ childId, registered }: { childId: string
   const [school, setSchool] = useState<School | null>(null);
   const [allergens, setAllergens] = useState<Allergen[]>([]);
   const [selectedCodes, setSelectedCodes] = useState<number[]>([]);
-  const [savedCodes, setSavedCodes] = useState<number[] | null>(null);
+  const [confirmedNone, setConfirmedNone] = useState(false);
+  const [saved, setSaved] = useState<ChildAllergen | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<MemberApiError | null>(null);
   const [saving, setSaving] = useState(false);
@@ -73,7 +75,7 @@ export function ChildAllergenSettings({ childId, registered }: { childId: string
   const load = useCallback(async () => {
     const generation = ++generationRef.current;
     savingRef.current = false;
-    setSaving(false); setChild(null); setSavedCodes(null); setSaveError("");
+    setSaving(false); setChild(null); setSaved(null); setSaveError("");
     setLoading(true);
     setLoadError(null);
     try {
@@ -84,12 +86,16 @@ export function ChildAllergenSettings({ childId, registered }: { childId: string
         getSchool(profile.schoolId).catch(() => null),
       ]);
       if (generation !== generationRef.current) return;
+      if (childAllergens.childId !== childId || !childAllergens.allergenCodes.every((code) => allergenList.some((allergen) => allergen.code === code))) {
+        throw new MemberApiError(0, "성분 목록과 기존 설정을 확인하지 못했습니다. 설정을 바꾸지 않고 다시 불러와 주세요.");
+      }
       setChild(profile);
       setSchool(schoolInfo);
       setAllergens([...allergenList].sort((a, b) => a.code - b.code));
       const serverCodes = normalizeCodes(childAllergens.allergenCodes);
       setSelectedCodes(serverCodes);
-      setSavedCodes(serverCodes);
+      setConfirmedNone(childAllergens.status === "NONE");
+      setSaved({ ...childAllergens, allergenCodes: serverCodes });
     } catch (reason) {
       if (generation !== generationRef.current) return;
       setLoadError(
@@ -107,41 +113,54 @@ export function ChildAllergenSettings({ childId, registered }: { childId: string
     return () => { generationRef.current += 1; };
   }, [load]);
 
-  const selectedAllergens = useMemo(
-    () => allergens.filter((allergen) => selectedCodes.includes(allergen.code)),
-    [allergens, selectedCodes],
-  );
-  const dirty = Boolean(!loading && child?.id === childId && savedCodes !== null && !sameCodes(selectedCodes, savedCodes));
+  const dirty = Boolean(!loading && child?.id === childId && saved && (
+    confirmedNone !== (saved.status === "NONE") || !sameCodes(selectedCodes, saved.allergenCodes)
+  ));
+  const canSaveSelection = allergens.length > 0 && (confirmedNone || selectedCodes.length > 0);
+  const disabled = saving || recovery.unknown;
   const navigation = useUnsavedChangesGuard({ dirty: dirty || recovery.unknown, busy: saving });
 
   function toggleCode(code: number) {
-    if (savingRef.current) return;
+    if (savingRef.current || recovery.isBlocked()) return;
+    setConfirmedNone(false);
     setSelectedCodes((current) =>
       current.includes(code)
         ? current.filter((item) => item !== code)
         : [...current, code].sort((a, b) => a - b),
     );
-    if (!recovery.isBlocked()) setSaveError("");
+    setSaveError("");
   }
 
   function clearSelection() {
-    if (savingRef.current) return;
+    if (savingRef.current || recovery.isBlocked()) return;
+    setConfirmedNone(false);
     setSelectedCodes([]);
-    if (!recovery.isBlocked()) setSaveError("");
+    setSaveError("");
+  }
+
+  function toggleNone() {
+    if (savingRef.current || recovery.isBlocked()) return;
+    setConfirmedNone(!confirmedNone);
+    setSelectedCodes([]);
+    setSaveError("");
   }
 
   async function save() {
-    if (savingRef.current || recovery.isBlocked() || !dirty || child?.id !== childId) return;
+    if (savingRef.current || recovery.isBlocked() || !dirty || !canSaveSelection || child?.id !== childId) return;
     savingRef.current = true;
     const generation = generationRef.current;
     setSaving(true);
     if (!recovery.isBlocked()) setSaveError("");
     try {
-      const result = await replaceChildAllergens(childId, [...selectedCodes], { mutationErrorDisplay: "local" });
+      const result = await replaceChildAllergens(childId, {
+        status: confirmedNone ? "NONE" : "SET",
+        allergenCodes: selectedCodes,
+      }, { mutationErrorDisplay: "local" });
       if (generation !== generationRef.current) return;
       const normalizedCodes = normalizeCodes(result.allergenCodes);
       setSelectedCodes(normalizedCodes);
-      setSavedCodes(normalizedCodes);
+      setConfirmedNone(result.status === "NONE");
+      setSaved({ ...result, allergenCodes: normalizedCodes });
       navigation.runTerminalExit(() => {
         const token = createAllergenSaveNotice(childId);
         router.push(`/children?${new URLSearchParams({ childId, allergenSaved: token })}`);
@@ -162,7 +181,7 @@ export function ChildAllergenSettings({ childId, registered }: { childId: string
   }
 
 
-  const heading = <PageHeading title="알레르기 설정" description="자녀의 알레르기 코드를 선택해 급식 위험 확인 기준으로 저장하세요." parents={[{ label: "자녀 관리", href: "/children" }]} />;
+  const heading = <PageHeading title="알레르기 설정" description="자녀에게 해당하는 성분을 선택해 주세요. 해당하는 성분이 없다면 ‘알레르기 없음’을 선택해 주세요." parents={[{ label: "자녀 관리", href: "/children" }]} />;
   const registrationToast = <SuccessToast notice={notice} />;
   if (loading || (child && child.id !== childId)) {
     return (
@@ -200,7 +219,7 @@ export function ChildAllergenSettings({ childId, registered }: { childId: string
               <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> 다시 시도
             </button>
           )}>
-            {loadError.status === 0 ? "잠시 후 다시 시도해 주세요." : errorMessage(loadError)}
+            {errorMessage(loadError)}
           </ApiNotice>
         </section>
       </div>
@@ -224,17 +243,9 @@ export function ChildAllergenSettings({ childId, registered }: { childId: string
       </section>
 
       <section className="rounded-2xl border border-zinc-200 bg-white p-5 md:p-7 dark:border-zinc-800 dark:bg-[#101419]">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="text-xl font-extrabold">알레르기 코드 선택</h2>
-            <p className="mt-1 text-sm font-medium text-zinc-500">해당하는 알레르기 코드를 선택해 주세요. 복수 선택할 수 있습니다.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/allergens" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-zinc-300 px-4 text-sm font-bold transition-colors hover:border-mint-500 dark:border-zinc-700">
-              코드 안내 <HelpCircle className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
+        <AllergenSelectionHeading />
+        {saved?.status === "UNSET" && <AllergenUnsetNotice />}
+        {saved && !saved.status && <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">기존 알레르기 설정 상태를 확인하지 못했습니다.</p>}
 
         {allergens.length === 0 ? (
           <div className="mt-5 rounded-xl border border-dashed border-zinc-300 px-5 py-10 text-center dark:border-zinc-700">
@@ -246,49 +257,20 @@ export function ChildAllergenSettings({ childId, registered }: { childId: string
             </button>
           </div>
         ) : (
-          <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-            {allergens.map((allergen) => {
-              const checked = selectedCodes.includes(allergen.code);
-              return (
-                <label key={allergen.code} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-[10px] border px-4 transition-colors focus-within:ring-2 focus-within:ring-mint-500/20 ${checked ? "border-mint-500 bg-mint-50 text-mint-800 dark:bg-mint-950/30 dark:text-mint-200" : "border-zinc-200 hover:border-mint-400 dark:border-zinc-700"}`}>
-                  <input type="checkbox" checked={checked} disabled={saving} onChange={() => toggleCode(allergen.code)} className="sr-only" />
-                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${checked ? "border-mint-500 bg-mint-500 text-white" : "border-zinc-400"}`} aria-hidden="true">
-                    {checked && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-                  </span>
-                  <span className={`inline-flex min-w-6 justify-center rounded-md px-1.5 py-0.5 text-xs font-extrabold ${checked ? "bg-mint-500/15 text-mint-800 dark:text-mint-200" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300"}`}>{allergen.code}</span>
-                  <span className="truncate text-sm font-extrabold">{allergen.name}</span>
-                </label>
-              );
-            })}
-          </div>
+          <>
+            <AllergenNoneOption checked={confirmedNone} disabled={disabled} onToggle={toggleNone} />
+            <AllergenOptions allergens={allergens} selectedCodes={selectedCodes} disabled={disabled} onToggle={toggleCode} />
+          </>
         )}
 
-        <div className="mt-5 flex flex-col gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 lg:flex-row lg:items-center lg:justify-between dark:border-zinc-800 dark:bg-zinc-950/50">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              {selectedAllergens.length === 0 ? (
-                <span className="text-sm font-semibold text-zinc-400">선택한 성분 없음</span>
-              ) : (
-                <>
-                  <span className="text-sm font-bold text-zinc-500">선택한 성분 ({selectedCodes.length}개)</span>
-                  {selectedAllergens.map((allergen) => (
-                    <span key={allergen.code} className="rounded-full border border-mint-200 bg-mint-50 px-3 py-1 text-xs font-bold text-mint-700 dark:border-mint-900 dark:bg-mint-950/30 dark:text-mint-300">
-                      {allergen.code} {allergen.name}
-                    </span>
-                  ))}
-                </>
-              )}
-            </div>
-          </div>
-          <div className="flex shrink-0 justify-end">
-            <button type="button" onClick={clearSelection} disabled={saving || selectedCodes.length === 0} className="h-10 rounded-[10px] border border-zinc-300 px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700">선택 해제</button>
-          </div>
-        </div>
+        <AllergenSelectionSummary allergens={allergens} selectedCodes={selectedCodes} confirmedNone={confirmedNone} disabled={disabled} onClear={clearSelection} />
         {saveError && <div className="mt-4 rounded-[10px] bg-zinc-50 px-4 py-3 dark:bg-zinc-900/60"><ApiNotice title={saveError} /></div>}
-        <div className="mt-6 flex justify-end"><div className="grid w-full grid-cols-2 gap-3 md:flex md:w-auto">
-          <button type="button" onClick={() => navigation.requestLeave(() => router.push(`/children?${new URLSearchParams({ childId })}`))} disabled={saving} className="inline-flex h-11 w-full items-center justify-center rounded-[10px] border border-zinc-300 bg-white px-5 text-sm font-bold text-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 md:w-24 dark:border-zinc-700 dark:bg-[#101419] dark:text-zinc-200">취소</button>
-          <button type="button" onClick={() => void save()} disabled={saving || recovery.unknown || !dirty || allergens.length === 0} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-mint-500 px-5 text-sm font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-50 md:w-24">{saving && <LoaderCircle className="h-4 w-4 animate-spin" />}{saving ? "저장 중" : "저장"}</button>
-        </div></div>
+        <MemberSettingsActions
+          cancel={{ onClick: () => navigation.requestLeave(() => router.push(`/children?${new URLSearchParams({ childId })}`)) }}
+          onSave={() => void save()}
+          saving={saving}
+          saveDisabled={disabled || !dirty || !canSaveSelection}
+        />
       </section>
     </div>
   );
