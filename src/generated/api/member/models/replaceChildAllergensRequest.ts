@@ -5,7 +5,10 @@
  * Aller Meal Release 1 public, member, and admin API contract.
  * OpenAPI spec version: 1.0.0
  */
+import type { ReplaceChildAllergensRequestStatus } from "./replaceChildAllergensRequestStatus";
 
 export interface ReplaceChildAllergensRequest {
-  allergenCodes?: number[];
+  allergenCodes: number[];
+  /** 생략하면 알레르기 코드 목록을 기준으로 결정합니다. */
+  status?: ReplaceChildAllergensRequestStatus;
 }
