@@ -23,6 +23,7 @@ import type {
 
 import type {
   AccountProfileResponse,
+  AccountProfileUpdateRequest,
   AccountWithdrawalResponse,
   ApiErrorResponse,
   ChildAllergenResponse,
@@ -31,9 +32,18 @@ import type {
   CreateChildProfileRequest,
   GetChildNotificationHistoryParams,
   GetPersonalizedWeeklyMealsParams,
+  GetStudentNotificationHistoryParams,
+  GetStudentWeeklyMealsParams,
   NotificationHistoryResponse,
   PersonalizedMealQueryResponse,
   ReplaceChildAllergensRequest,
+  StudentAllergenResponse,
+  StudentAllergenUpdateRequest,
+  StudentMealQueryResponse,
+  StudentNotificationPreferenceResponse,
+  StudentNotificationPreferenceUpdateRequest,
+  StudentProfileResponse,
+  StudentSchoolUpdateRequest,
   UpdateChildNotificationPreferenceRequest,
   UpdateChildProfileRequest,
 } from "./models";
@@ -610,6 +620,770 @@ export const useReplaceChildAllergens = <
 > => {
   return useMutation(
     getReplaceChildAllergensMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getGetStudentProfileUrl = () => {
+  return `/api/v1/account/student-profile`;
+};
+
+export const getStudentProfile = async (
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<StudentProfileResponse> => {
+  return orvalFetch<StudentProfileResponse>(getGetStudentProfileUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStudentProfileQueryKey = () => {
+  return [`/api/v1/account/student-profile`] as const;
+};
+
+export const getGetStudentProfileQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStudentProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getStudentProfile>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof orvalFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStudentProfileQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStudentProfile>>
+  > = ({ signal }) => getStudentProfile({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStudentProfile>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetStudentProfileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStudentProfile>>
+>;
+export type GetStudentProfileQueryError = ErrorType<ApiErrorResponse>;
+
+export function useGetStudentProfile<
+  TData = Awaited<ReturnType<typeof getStudentProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentProfile>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentProfile>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentProfile<
+  TData = Awaited<ReturnType<typeof getStudentProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentProfile>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentProfile>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentProfile<
+  TData = Awaited<ReturnType<typeof getStudentProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentProfile>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetStudentProfile<
+  TData = Awaited<ReturnType<typeof getStudentProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentProfile>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStudentProfileQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSaveStudentSchoolUrl = () => {
+  return `/api/v1/account/student-profile`;
+};
+
+export const saveStudentSchool = async (
+  studentSchoolUpdateRequest: StudentSchoolUpdateRequest,
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<StudentProfileResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+  return orvalFetch<StudentProfileResponse>(getSaveStudentSchoolUrl(), {
+    ...options,
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(studentSchoolUpdateRequest),
+  });
+};
+
+export const getSaveStudentSchoolMutationKey = () =>
+  ["saveStudentSchool"] as const;
+
+export const getSaveStudentSchoolMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveStudentSchool>>,
+    TError,
+    SaveStudentSchoolMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof orvalFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveStudentSchool>>,
+  TError,
+  SaveStudentSchoolMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveStudentSchoolMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveStudentSchool>>,
+    SaveStudentSchoolMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return saveStudentSchool(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveStudentSchoolMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveStudentSchool>>
+>;
+export type SaveStudentSchoolMutationBody = StudentSchoolUpdateRequest;
+export type SaveStudentSchoolMutationError = ErrorType<ApiErrorResponse>;
+export type SaveStudentSchoolMutationVariables = {
+  data: StudentSchoolUpdateRequest;
+};
+
+export const useSaveStudentSchool = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof saveStudentSchool>>,
+      TError,
+      SaveStudentSchoolMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveStudentSchool>>,
+  TError,
+  SaveStudentSchoolMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveStudentSchoolMutationOptions(options), queryClient);
+};
+
+export const getGetStudentNotificationPreferenceUrl = () => {
+  return `/api/v1/account/student-profile/notification-preference`;
+};
+
+export const getStudentNotificationPreference = async (
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<StudentNotificationPreferenceResponse> => {
+  return orvalFetch<StudentNotificationPreferenceResponse>(
+    getGetStudentNotificationPreferenceUrl(),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetStudentNotificationPreferenceQueryKey = () => {
+  return [`/api/v1/account/student-profile/notification-preference`] as const;
+};
+
+export const getGetStudentNotificationPreferenceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof orvalFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetStudentNotificationPreferenceQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStudentNotificationPreference>>
+  > = ({ signal }) =>
+    getStudentNotificationPreference({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetStudentNotificationPreferenceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStudentNotificationPreference>>
+>;
+export type GetStudentNotificationPreferenceQueryError =
+  ErrorType<ApiErrorResponse>;
+
+export function useGetStudentNotificationPreference<
+  TData = Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentNotificationPreference>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentNotificationPreference<
+  TData = Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentNotificationPreference>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentNotificationPreference<
+  TData = Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetStudentNotificationPreference<
+  TData = Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentNotificationPreference>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStudentNotificationPreferenceQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateStudentNotificationPreferenceUrl = () => {
+  return `/api/v1/account/student-profile/notification-preference`;
+};
+
+export const updateStudentNotificationPreference = async (
+  studentNotificationPreferenceUpdateRequest: StudentNotificationPreferenceUpdateRequest,
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<StudentNotificationPreferenceResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+  return orvalFetch<StudentNotificationPreferenceResponse>(
+    getUpdateStudentNotificationPreferenceUrl(),
+    {
+      ...options,
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...getHeaders(options?.headers),
+      },
+      body: JSON.stringify(studentNotificationPreferenceUpdateRequest),
+    },
+  );
+};
+
+export const getUpdateStudentNotificationPreferenceMutationKey = () =>
+  ["updateStudentNotificationPreference"] as const;
+
+export const getUpdateStudentNotificationPreferenceMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStudentNotificationPreference>>,
+    TError,
+    UpdateStudentNotificationPreferenceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof orvalFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateStudentNotificationPreference>>,
+  TError,
+  UpdateStudentNotificationPreferenceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateStudentNotificationPreferenceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateStudentNotificationPreference>>,
+    UpdateStudentNotificationPreferenceMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateStudentNotificationPreference(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateStudentNotificationPreferenceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateStudentNotificationPreference>>
+>;
+export type UpdateStudentNotificationPreferenceMutationBody =
+  StudentNotificationPreferenceUpdateRequest;
+export type UpdateStudentNotificationPreferenceMutationError =
+  ErrorType<ApiErrorResponse>;
+export type UpdateStudentNotificationPreferenceMutationVariables = {
+  data: StudentNotificationPreferenceUpdateRequest;
+};
+
+export const useUpdateStudentNotificationPreference = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateStudentNotificationPreference>>,
+      TError,
+      UpdateStudentNotificationPreferenceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateStudentNotificationPreference>>,
+  TError,
+  UpdateStudentNotificationPreferenceMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateStudentNotificationPreferenceMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getGetStudentAllergensUrl = () => {
+  return `/api/v1/account/student-profile/allergens`;
+};
+
+export const getStudentAllergens = async (
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<StudentAllergenResponse> => {
+  return orvalFetch<StudentAllergenResponse>(getGetStudentAllergensUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStudentAllergensQueryKey = () => {
+  return [`/api/v1/account/student-profile/allergens`] as const;
+};
+
+export const getGetStudentAllergensQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStudentAllergens>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getStudentAllergens>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof orvalFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStudentAllergensQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStudentAllergens>>
+  > = ({ signal }) => getStudentAllergens({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStudentAllergens>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetStudentAllergensQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStudentAllergens>>
+>;
+export type GetStudentAllergensQueryError = ErrorType<ApiErrorResponse>;
+
+export function useGetStudentAllergens<
+  TData = Awaited<ReturnType<typeof getStudentAllergens>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentAllergens>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentAllergens>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentAllergens>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentAllergens<
+  TData = Awaited<ReturnType<typeof getStudentAllergens>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentAllergens>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentAllergens>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentAllergens>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentAllergens<
+  TData = Awaited<ReturnType<typeof getStudentAllergens>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentAllergens>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetStudentAllergens<
+  TData = Awaited<ReturnType<typeof getStudentAllergens>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentAllergens>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStudentAllergensQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReplaceStudentAllergensUrl = () => {
+  return `/api/v1/account/student-profile/allergens`;
+};
+
+export const replaceStudentAllergens = async (
+  studentAllergenUpdateRequest: StudentAllergenUpdateRequest,
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<StudentAllergenResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+  return orvalFetch<StudentAllergenResponse>(getReplaceStudentAllergensUrl(), {
+    ...options,
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(studentAllergenUpdateRequest),
+  });
+};
+
+export const getReplaceStudentAllergensMutationKey = () =>
+  ["replaceStudentAllergens"] as const;
+
+export const getReplaceStudentAllergensMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof replaceStudentAllergens>>,
+    TError,
+    ReplaceStudentAllergensMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof orvalFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof replaceStudentAllergens>>,
+  TError,
+  ReplaceStudentAllergensMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReplaceStudentAllergensMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof replaceStudentAllergens>>,
+    ReplaceStudentAllergensMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return replaceStudentAllergens(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReplaceStudentAllergensMutationResult = NonNullable<
+  Awaited<ReturnType<typeof replaceStudentAllergens>>
+>;
+export type ReplaceStudentAllergensMutationBody = StudentAllergenUpdateRequest;
+export type ReplaceStudentAllergensMutationError = ErrorType<ApiErrorResponse>;
+export type ReplaceStudentAllergensMutationVariables = {
+  data: StudentAllergenUpdateRequest;
+};
+
+export const useReplaceStudentAllergens = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof replaceStudentAllergens>>,
+      TError,
+      ReplaceStudentAllergensMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof replaceStudentAllergens>>,
+  TError,
+  ReplaceStudentAllergensMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getReplaceStudentAllergensMutationOptions(options),
     queryClient,
   );
 };
@@ -1488,6 +2262,258 @@ export const useUpdateChild = <
   return useMutation(getUpdateChildMutationOptions(options), queryClient);
 };
 
+export const getGetAccountProfileUrl = () => {
+  return `/api/v1/account/profile`;
+};
+
+export const getAccountProfile = async (
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<AccountProfileResponse> => {
+  return orvalFetch<AccountProfileResponse>(getGetAccountProfileUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAccountProfileQueryKey = () => {
+  return [`/api/v1/account/profile`] as const;
+};
+
+export const getGetAccountProfileQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getAccountProfile>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof orvalFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAccountProfileQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAccountProfile>>
+  > = ({ signal }) => getAccountProfile({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountProfile>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetAccountProfileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAccountProfile>>
+>;
+export type GetAccountProfileQueryError = ErrorType<ApiErrorResponse>;
+
+export function useGetAccountProfile<
+  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getAccountProfile>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountProfile>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetAccountProfile<
+  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getAccountProfile>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountProfile>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetAccountProfile<
+  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getAccountProfile>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetAccountProfile<
+  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getAccountProfile>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetAccountProfileQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateAccountProfileUrl = () => {
+  return `/api/v1/account/profile`;
+};
+
+export const updateAccountProfile = async (
+  accountProfileUpdateRequest: AccountProfileUpdateRequest,
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<AccountProfileResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+  return orvalFetch<AccountProfileResponse>(getUpdateAccountProfileUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(accountProfileUpdateRequest),
+  });
+};
+
+export const getUpdateAccountProfileMutationKey = () =>
+  ["updateAccountProfile"] as const;
+
+export const getUpdateAccountProfileMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAccountProfile>>,
+    TError,
+    UpdateAccountProfileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof orvalFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateAccountProfile>>,
+  TError,
+  UpdateAccountProfileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateAccountProfileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateAccountProfile>>,
+    UpdateAccountProfileMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateAccountProfile(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateAccountProfileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateAccountProfile>>
+>;
+export type UpdateAccountProfileMutationBody = AccountProfileUpdateRequest;
+export type UpdateAccountProfileMutationError = ErrorType<ApiErrorResponse>;
+export type UpdateAccountProfileMutationVariables = {
+  data: AccountProfileUpdateRequest;
+};
+
+export const useUpdateAccountProfile = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateAccountProfile>>,
+      TError,
+      UpdateAccountProfileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateAccountProfile>>,
+  TError,
+  UpdateAccountProfileMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateAccountProfileMutationOptions(options),
+    queryClient,
+  );
+};
+
 export const getGetChildNotificationHistoryUrl = (
   childId: string,
   params?: GetChildNotificationHistoryParams,
@@ -2244,73 +3270,103 @@ export function useGetPersonalizedTodayMeal<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getGetAccountProfileUrl = () => {
-  return `/api/v1/account/profile`;
-};
+export const getGetStudentNotificationHistoryUrl = (
+  params?: GetStudentNotificationHistoryParams,
+) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getAccountProfile = async (
-  options?: Parameters<typeof orvalFetch>[1],
-): Promise<AccountProfileResponse> => {
-  return orvalFetch<AccountProfileResponse>(getGetAccountProfileUrl(), {
-    ...options,
-    method: "GET",
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
   });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/account/student-profile/notifications?${stringifiedParams}`
+    : `/api/v1/account/student-profile/notifications`;
 };
 
-export const getGetAccountProfileQueryKey = () => {
-  return [`/api/v1/account/profile`] as const;
+export const getStudentNotificationHistory = async (
+  params?: GetStudentNotificationHistoryParams,
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<NotificationHistoryResponse> => {
+  return orvalFetch<NotificationHistoryResponse>(
+    getGetStudentNotificationHistoryUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
 };
 
-export const getGetAccountProfileQueryOptions = <
-  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+export const getGetStudentNotificationHistoryQueryKey = (
+  params?: GetStudentNotificationHistoryParams,
+) => {
+  return [
+    `/api/v1/account/student-profile/notifications`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetStudentNotificationHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStudentNotificationHistory>>,
   TError = ErrorType<ApiErrorResponse>,
->(options?: {
-  query?: Partial<
-    UseQueryOptions<
-      Awaited<ReturnType<typeof getAccountProfile>>,
-      TError,
-      TData
-    >
-  >;
-  request?: SecondParameter<typeof orvalFetch>;
-}) => {
+>(
+  params?: GetStudentNotificationHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentNotificationHistory>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetAccountProfileQueryKey();
+  const queryKey =
+    queryOptions?.queryKey ?? getGetStudentNotificationHistoryQueryKey(params);
 
   const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getAccountProfile>>
-  > = ({ signal }) => getAccountProfile({ signal, ...requestOptions });
+    Awaited<ReturnType<typeof getStudentNotificationHistory>>
+  > = ({ signal }) =>
+    getStudentNotificationHistory(params, { signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getAccountProfile>>,
+    Awaited<ReturnType<typeof getStudentNotificationHistory>>,
     TError,
     TData
   > & { queryKey: DataTag<QueryKey, TData, TError> };
 };
 
-export type GetAccountProfileQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getAccountProfile>>
+export type GetStudentNotificationHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStudentNotificationHistory>>
 >;
-export type GetAccountProfileQueryError = ErrorType<ApiErrorResponse>;
+export type GetStudentNotificationHistoryQueryError =
+  ErrorType<ApiErrorResponse>;
 
-export function useGetAccountProfile<
-  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+export function useGetStudentNotificationHistory<
+  TData = Awaited<ReturnType<typeof getStudentNotificationHistory>>,
   TError = ErrorType<ApiErrorResponse>,
 >(
+  params: undefined | GetStudentNotificationHistoryParams,
   options: {
     query: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof getAccountProfile>>,
+        Awaited<ReturnType<typeof getStudentNotificationHistory>>,
         TError,
         TData
       >
     > &
       Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getAccountProfile>>,
+          Awaited<ReturnType<typeof getStudentNotificationHistory>>,
           TError,
-          Awaited<ReturnType<typeof getAccountProfile>>
+          Awaited<ReturnType<typeof getStudentNotificationHistory>>
         >,
         "initialData"
       >;
@@ -2320,23 +3376,24 @@ export function useGetAccountProfile<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-export function useGetAccountProfile<
-  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+export function useGetStudentNotificationHistory<
+  TData = Awaited<ReturnType<typeof getStudentNotificationHistory>>,
   TError = ErrorType<ApiErrorResponse>,
 >(
+  params?: GetStudentNotificationHistoryParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof getAccountProfile>>,
+        Awaited<ReturnType<typeof getStudentNotificationHistory>>,
         TError,
         TData
       >
     > &
       Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getAccountProfile>>,
+          Awaited<ReturnType<typeof getStudentNotificationHistory>>,
           TError,
-          Awaited<ReturnType<typeof getAccountProfile>>
+          Awaited<ReturnType<typeof getStudentNotificationHistory>>
         >,
         "initialData"
       >;
@@ -2346,14 +3403,15 @@ export function useGetAccountProfile<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-export function useGetAccountProfile<
-  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+export function useGetStudentNotificationHistory<
+  TData = Awaited<ReturnType<typeof getStudentNotificationHistory>>,
   TError = ErrorType<ApiErrorResponse>,
 >(
+  params?: GetStudentNotificationHistoryParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof getAccountProfile>>,
+        Awaited<ReturnType<typeof getStudentNotificationHistory>>,
         TError,
         TData
       >
@@ -2365,14 +3423,15 @@ export function useGetAccountProfile<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 
-export function useGetAccountProfile<
-  TData = Awaited<ReturnType<typeof getAccountProfile>>,
+export function useGetStudentNotificationHistory<
+  TData = Awaited<ReturnType<typeof getStudentNotificationHistory>>,
   TError = ErrorType<ApiErrorResponse>,
 >(
+  params?: GetStudentNotificationHistoryParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof getAccountProfile>>,
+        Awaited<ReturnType<typeof getStudentNotificationHistory>>,
         TError,
         TData
       >
@@ -2383,7 +3442,503 @@ export function useGetAccountProfile<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
-  const queryOptions = getGetAccountProfileQueryOptions(options);
+  const queryOptions = getGetStudentNotificationHistoryQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetStudentDailyMealUrl = (date: string) => {
+  return `/api/v1/account/student-profile/meals/${date}`;
+};
+
+export const getStudentDailyMeal = async (
+  date: string,
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<StudentMealQueryResponse> => {
+  return orvalFetch<StudentMealQueryResponse>(getGetStudentDailyMealUrl(date), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStudentDailyMealQueryKey = (date: string) => {
+  return [`/api/v1/account/student-profile/meals/${date}`] as const;
+};
+
+export const getGetStudentDailyMealQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStudentDailyMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  date: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentDailyMeal>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetStudentDailyMealQueryKey(date);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStudentDailyMeal>>
+  > = ({ signal }) => getStudentDailyMeal(date, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: date !== null && date !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStudentDailyMeal>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetStudentDailyMealQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStudentDailyMeal>>
+>;
+export type GetStudentDailyMealQueryError = ErrorType<ApiErrorResponse>;
+
+export function useGetStudentDailyMeal<
+  TData = Awaited<ReturnType<typeof getStudentDailyMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  date: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentDailyMeal>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentDailyMeal>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentDailyMeal>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentDailyMeal<
+  TData = Awaited<ReturnType<typeof getStudentDailyMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  date: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentDailyMeal>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentDailyMeal>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentDailyMeal>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentDailyMeal<
+  TData = Awaited<ReturnType<typeof getStudentDailyMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  date: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentDailyMeal>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetStudentDailyMeal<
+  TData = Awaited<ReturnType<typeof getStudentDailyMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  date: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentDailyMeal>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStudentDailyMealQueryOptions(date, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetStudentWeeklyMealsUrl = (
+  params: GetStudentWeeklyMealsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/account/student-profile/meals/weekly?${stringifiedParams}`
+    : `/api/v1/account/student-profile/meals/weekly`;
+};
+
+export const getStudentWeeklyMeals = async (
+  params: GetStudentWeeklyMealsParams,
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<StudentMealQueryResponse> => {
+  return orvalFetch<StudentMealQueryResponse>(
+    getGetStudentWeeklyMealsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetStudentWeeklyMealsQueryKey = (
+  params?: GetStudentWeeklyMealsParams,
+) => {
+  return [
+    `/api/v1/account/student-profile/meals/weekly`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetStudentWeeklyMealsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: GetStudentWeeklyMealsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetStudentWeeklyMealsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStudentWeeklyMeals>>
+  > = ({ signal }) =>
+    getStudentWeeklyMeals(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetStudentWeeklyMealsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStudentWeeklyMeals>>
+>;
+export type GetStudentWeeklyMealsQueryError = ErrorType<ApiErrorResponse>;
+
+export function useGetStudentWeeklyMeals<
+  TData = Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: GetStudentWeeklyMealsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentWeeklyMeals>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentWeeklyMeals<
+  TData = Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: GetStudentWeeklyMealsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentWeeklyMeals>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentWeeklyMeals<
+  TData = Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: GetStudentWeeklyMealsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetStudentWeeklyMeals<
+  TData = Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: GetStudentWeeklyMealsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentWeeklyMeals>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStudentWeeklyMealsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetStudentTodayMealUrl = () => {
+  return `/api/v1/account/student-profile/meals/today`;
+};
+
+export const getStudentTodayMeal = async (
+  options?: Parameters<typeof orvalFetch>[1],
+): Promise<StudentMealQueryResponse> => {
+  return orvalFetch<StudentMealQueryResponse>(getGetStudentTodayMealUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStudentTodayMealQueryKey = () => {
+  return [`/api/v1/account/student-profile/meals/today`] as const;
+};
+
+export const getGetStudentTodayMealQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStudentTodayMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getStudentTodayMeal>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof orvalFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStudentTodayMealQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStudentTodayMeal>>
+  > = ({ signal }) => getStudentTodayMeal({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStudentTodayMeal>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetStudentTodayMealQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStudentTodayMeal>>
+>;
+export type GetStudentTodayMealQueryError = ErrorType<ApiErrorResponse>;
+
+export function useGetStudentTodayMeal<
+  TData = Awaited<ReturnType<typeof getStudentTodayMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentTodayMeal>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentTodayMeal>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentTodayMeal>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentTodayMeal<
+  TData = Awaited<ReturnType<typeof getStudentTodayMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentTodayMeal>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentTodayMeal>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentTodayMeal>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStudentTodayMeal<
+  TData = Awaited<ReturnType<typeof getStudentTodayMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentTodayMeal>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetStudentTodayMeal<
+  TData = Awaited<ReturnType<typeof getStudentTodayMeal>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStudentTodayMeal>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof orvalFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStudentTodayMealQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

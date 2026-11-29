@@ -53,7 +53,7 @@ vi.mock("@/shared/api/orval-mutator", () => ({
 import { AccountAccessProvider, AccountPageBoundary } from "./account-access-provider";
 import { ACCOUNT_STATUS_CHANGED_EVENT } from "@/shared/account/account-status-event";
 
-const active: AccountProfileResponse = { displayName: "하늘", email: "member@example.test", userStatus: "ACTIVE", role: "MEMBER" };
+const active: AccountProfileResponse = { displayName: "하늘", email: "member@example.test", userStatus: "ACTIVE", role: "MEMBER", usageType: null };
 const pending: AccountProfileResponse = { ...active, userStatus: "WITHDRAWAL_PENDING" };
 type Value = { access?: Pick<AccountProfileResponse, "role" | "userStatus">; profile?: AccountProfileResponse; isAuthenticated?: boolean };
 

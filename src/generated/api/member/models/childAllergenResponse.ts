@@ -5,8 +5,10 @@
  * Aller Meal Release 1 public, member, and admin API contract.
  * OpenAPI spec version: 1.0.0
  */
+import type { ChildAllergenResponseStatus } from "./childAllergenResponseStatus";
 
 export interface ChildAllergenResponse {
   childId?: string;
   allergenCodes?: number[];
+  status: ChildAllergenResponseStatus;
 }

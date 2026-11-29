@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { AccountProfileResponse } from "@/generated/api/member/models";
 import { canShowServiceManagement, getAccountPageDecision, getConfirmedAccountAccess, WITHDRAWAL_PATH } from "./account-access-policy";
 
-const member: AccountProfileResponse = { displayName: "하늘", email: "member@example.test", userStatus: "ACTIVE", role: "MEMBER" };
+const member: AccountProfileResponse = { displayName: "하늘", email: "member@example.test", userStatus: "ACTIVE", role: "MEMBER", usageType: null };
 const pending = getConfirmedAccountAccess({ ...member, userStatus: "WITHDRAWAL_PENDING" });
 
 describe("confirmed account navigation", () => {
-  it.each(["/schools", "/schools/1/meals", "/allergens", "/children", "/children/1/meals", "/admin", "/admin/users", "/auth/login", "/auth/signup", "/"])('redirects a pending account away from %s before mounting its page', (pathname) => {
+  it.each(["/schools", "/schools/1/meals", "/allergens", "/children", "/children/1/meals", "/student/meals", "/student/settings/school", "/student/settings/allergens", "/student/settings/notifications", "/student/notifications", "/admin", "/admin/users", "/auth/login", "/auth/signup", "/"])('redirects a pending account away from %s before mounting its page', (pathname) => {
     expect(getAccountPageDecision(pathname, pending, true, false, false)).toBe("redirect-withdrawal");
   });
 
@@ -28,9 +28,13 @@ describe("confirmed account navigation", () => {
   });
 
   it("rejects missing or unknown response metadata instead of guessing privileges", () => {
-    for (const invalid of [{ ...member, role: undefined }, { ...member, userStatus: undefined }, { ...member, role: "OWNER" }, { ...member, userStatus: "WITHDRAWN" }]) {
+    for (const invalid of [{ ...member, role: undefined }, { ...member, userStatus: undefined }, { ...member, role: "OWNER" }, { ...member, userStatus: "WITHDRAWN" }, { ...member, usageType: undefined }, { ...member, usageType: "UNKNOWN" }]) {
       expect(() => getConfirmedAccountAccess(invalid as unknown as AccountProfileResponse)).toThrow();
     }
+  });
+
+  it("preserves withdrawal priority even if optional navigation metadata is unavailable", () => {
+    expect(getConfirmedAccountAccess({ ...member, userStatus: "WITHDRAWAL_PENDING", usageType: undefined } as unknown as AccountProfileResponse)).toEqual({ userStatus: "WITHDRAWAL_PENDING", role: "MEMBER" });
   });
 });
 

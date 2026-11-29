@@ -5,12 +5,15 @@
  * Aller Meal Release 1 public, member, and admin API contract.
  * OpenAPI spec version: 1.0.0
  */
+import type { PersonalizedMealQueryResponseAllergenStatus } from "./personalizedMealQueryResponseAllergenStatus";
 import type { PersonalizedMealResponse } from "./personalizedMealResponse";
 import type { PublicMealTargetResponse } from "./publicMealTargetResponse";
 
 export interface PersonalizedMealQueryResponse {
   childId?: string;
   schoolId?: string;
+  profileVersion: number;
+  allergenStatus: PersonalizedMealQueryResponseAllergenStatus;
   rangeStart?: string;
   rangeEnd?: string;
   collectionStatus?: string;

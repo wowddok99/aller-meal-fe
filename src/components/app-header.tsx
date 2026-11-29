@@ -20,7 +20,8 @@ import { useEditNavigation } from "@/components/member/edit-navigation-guard";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AllerMealLogo } from "@/components/allermeal-logo";
-import { canShowServiceManagement, isWithdrawalOnly } from "@/shared/account/account-access-policy";
+import { canShowServiceManagement, getPersonalMealNavigation, isWithdrawalOnly } from "@/shared/account/account-access-policy";
+import { isProtectedPagePath } from "@/shared/auth/protected-page-session";
 import { useAccountAccess } from "@/components/account-access-provider";
 import { ProfileMenu } from "@/components/profile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -29,7 +30,6 @@ import { API_SESSION_EXPIRED_EVENT } from "@/shared/api/orval-mutator";
 
 const navigationItems = [
   { href: "/schools", label: "학교 검색", icon: Search },
-  { href: "/children", label: "자녀 급식", icon: Soup },
   { href: "/allergens", label: "알레르기 안내", icon: Info },
 ] as const;
 
@@ -38,19 +38,10 @@ function isNavigationItemActive(pathname: string, href: string) {
     return pathname === "/schools" || pathname.startsWith("/schools/");
   if (href === "/children")
     return pathname === "/children" || pathname.startsWith("/children/");
+  if (href === "/student")
+    return pathname === "/student" || pathname.startsWith("/student/");
   if (href === "/allergens") return pathname === "/allergens";
   return pathname.startsWith("/admin");
-}
-
-function isProtectedRoute(pathname: string) {
-  return (
-    pathname === "/children" ||
-    pathname.startsWith("/children/") ||
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/") ||
-    pathname === "/account" ||
-    pathname.startsWith("/account/")
-  );
 }
 
 export function AppHeader() {
@@ -72,9 +63,10 @@ export function AppHeader() {
   const { isAuthenticated, sessionCheckFailed, sessionChecking, profile, profileFailure, access, reloadAccount, clearAccount, hideAccountProfile } = useAccountAccess();
   const withdrawalOnly = isWithdrawalOnly(access);
   const showServiceManagement = canShowServiceManagement(isAuthenticated, profile);
-  const visibleNavigationItems = withdrawalOnly ? [] : navigationItems;
+  const personalMeals = getPersonalMealNavigation(isAuthenticated, profile);
+  const visibleNavigationItems = withdrawalOnly ? [] : [navigationItems[0], ...(personalMeals ? [{ ...personalMeals, icon: Soup }] : []), navigationItems[1]];
   const serviceManagementActive = pathname.startsWith("/admin");
-  const protectedRoute = isProtectedRoute(pathname);
+  const protectedRoute = isProtectedPagePath(pathname);
   const authRoute = pathname.startsWith("/auth/");
   const showAccountMenu = !authRoute && !sessionCheckFailed && !sessionChecking && isAuthenticated === true;
   const serviceManagementItems = [

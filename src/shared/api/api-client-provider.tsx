@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ApiClientError } from "./api-client-error";
 import { API_MUTATION_RESULT_UNKNOWN_EVENT, API_SESSION_CHANGED_EVENT, API_SESSION_EXPIRED_EVENT, API_SESSION_PENDING_EVENT, API_SESSION_UNCERTAIN_EVENT, observeAuthSessionTransition } from "./orval-mutator";
 import { getSessionExpiredLoginUrl } from "./session-expired-redirect";
-import { keepProtectedPageOnExpiry } from "@/shared/auth/protected-page-session";
+import { isProtectedDataPagePath, isProtectedPagePath, keepProtectedPageOnExpiry } from "@/shared/auth/protected-page-session";
 
 function createQueryClient() {
   return new QueryClient({
@@ -42,13 +42,13 @@ export function ApiClientProvider({ children }: { children: React.ReactNode }) {
 
     const onSessionUncertain = () => {
       const path = window.location.pathname;
-      if (path === "/children" || path.startsWith("/children/") || path === "/admin" || path.startsWith("/admin/")) return;
+      if (isProtectedDataPagePath(path)) return;
       setSessionChanged((current) => current ?? "uncertain");
     };
     const onMutationUnknown = () => setMutationUnknown(true);
     const onSessionPending = (event: Event) => {
       const path = window.location.pathname;
-      const protectedPage = ["/children", "/admin", "/account"].some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+      const protectedPage = isProtectedPagePath(path);
       if (!protectedPage) return;
       const pending = event instanceof CustomEvent && event.detail === true;
       setSessionChanged((current) => pending ? current ?? "pending" : current === "pending" ? null : current);

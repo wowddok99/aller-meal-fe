@@ -24,6 +24,7 @@ import {
   searchPublicSchools as requestSchoolSearch,
 } from "@/generated/api/public";
 import { ApiClientError } from "@/shared/api/api-client-error";
+import type { ChildAllergenResponse } from "@/generated/api/member/models";
 import {
   createChild,
   cancelAccountWithdrawal as cancelWithdrawal,
@@ -132,19 +133,39 @@ describe("child settings mappers", () => {
 describe("child settings adapter", () => {
   it("maps public allergens and replaces child settings from server responses", async () => {
     vi.mocked(requestAllergens).mockResolvedValue([{ code: 1, name: "난류" }, { code: 7, name: "고등어" }]);
-    vi.mocked(requestChildAllergens).mockResolvedValue({ childId: "child-1", allergenCodes: [7] });
-    vi.mocked(requestReplaceChildAllergens).mockResolvedValue({ childId: "child-1", allergenCodes: [1, 7] });
+    const existing = { childId: "child-1", status: "SET" as const, allergenCodes: [7] };
+    const replacement = { childId: "child-1", status: "NONE" as const, allergenCodes: [] };
+    vi.mocked(requestChildAllergens).mockResolvedValue(existing);
+    vi.mocked(requestReplaceChildAllergens).mockResolvedValue(replacement);
     vi.mocked(requestChildNotificationPreference).mockResolvedValue({ childId: "child-1", emailEnabled: true, notificationTime: "08:30:00", timezone: "Asia/Seoul", createdAt: "2026-09-20T09:00:00+09:00", updatedAt: "2026-09-20T09:00:00+09:00" });
     vi.mocked(requestUpdateChildNotificationPreference).mockResolvedValue({ childId: "child-1", emailEnabled: false, notificationTime: "07:45:00", timezone: "Asia/Seoul", createdAt: "2026-09-20T09:00:00+09:00", updatedAt: "2026-09-20T11:00:00+09:00" });
 
     await expect(getAllergens()).resolves.toEqual([{ code: 1, name: "난류" }, { code: 7, name: "고등어" }]);
-    await expect(getChildAllergens("child-1")).resolves.toEqual({ childId: "child-1", allergenCodes: [7] });
-    await expect(replaceChildAllergens("child-1", [1, 7])).resolves.toEqual({ childId: "child-1", allergenCodes: [1, 7] });
+    await expect(getChildAllergens("child-1")).resolves.toEqual(existing);
+    await expect(replaceChildAllergens("child-1", { status: "NONE", allergenCodes: [] })).resolves.toEqual(replacement);
     await expect(getChildNotificationPreference("child-1")).resolves.toMatchObject({ notificationTime: "08:30:00", timezone: "Asia/Seoul" });
     await expect(updateChildNotificationPreference("child-1", { emailEnabled: false, notificationTime: "07:45:00", timezone: "Asia/Seoul" })).resolves.toMatchObject({ notificationTime: "07:45:00", timezone: "Asia/Seoul" });
 
-    expect(requestReplaceChildAllergens).toHaveBeenCalledWith("child-1", { allergenCodes: [1, 7] });
+    expect(requestReplaceChildAllergens).toHaveBeenCalledWith("child-1", { status: "NONE", allergenCodes: [] });
     expect(requestUpdateChildNotificationPreference).toHaveBeenCalledWith("child-1", { emailEnabled: false, notificationTime: "07:45:00", timezone: "Asia/Seoul" });
+  });
+
+  it("distinguishes an unset status, explicit none, and an older response", () => {
+    const empty = { childId: "child-1", allergenCodes: [] };
+    expect(toChildAllergen({ ...empty, status: "UNSET" })?.status).toBe("UNSET");
+    expect(toChildAllergen({ ...empty, status: "NONE" })?.status).toBe("NONE");
+    expect(toChildAllergen(empty)?.status).toBeUndefined();
+    expect(toChildAllergen({ ...empty, status: "SET" })?.status).toBeUndefined();
+  });
+
+  it.each([
+    { childId: "child-1", allergenCodes: [] },
+    { childId: "child-1", status: "UNSET", allergenCodes: [] },
+    { childId: "child-2", status: "NONE", allergenCodes: [] },
+  ])("treats an unconfirmed explicit none write as an unknown outcome (%j)", async (response) => {
+    vi.mocked(requestReplaceChildAllergens).mockResolvedValue(response as ChildAllergenResponse);
+    const result = replaceChildAllergens("child-1", { status: "NONE", allergenCodes: [] });
+    await expect(result).rejects.toMatchObject({ code: "MUTATION_RESULT_UNKNOWN" });
   });
 
   it("preserves settings API failures as status-aware member errors", async () => {
@@ -191,11 +212,11 @@ describe("child CRUD adapter", () => {
     vi.mocked(requestUpdateChildNotificationPreference).mockRejectedValueOnce(failure);
     await expect(createChild(profile, options)).rejects.toMatchObject({ code: "MUTATION_RESULT_UNKNOWN" });
     await expect(updateChild(child.id, profile, options)).rejects.toMatchObject({ code: "MUTATION_RESULT_UNKNOWN" });
-    await expect(replaceChildAllergens(child.id, [2], options)).rejects.toMatchObject({ code: "MUTATION_RESULT_UNKNOWN" });
+    await expect(replaceChildAllergens(child.id, { status: "SET", allergenCodes: [2] }, options)).rejects.toMatchObject({ code: "MUTATION_RESULT_UNKNOWN" });
     await expect(updateChildNotificationPreference(child.id, preference, options)).rejects.toMatchObject({ code: "MUTATION_RESULT_UNKNOWN" });
     expect(requestCreateChild).toHaveBeenCalledWith(profile, options);
     expect(requestUpdateChild).toHaveBeenCalledWith(child.id, profile, options);
-    expect(requestReplaceChildAllergens).toHaveBeenCalledWith(child.id, { allergenCodes: [2] }, options);
+    expect(requestReplaceChildAllergens).toHaveBeenCalledWith(child.id, { status: "SET", allergenCodes: [2] }, options);
     expect(requestUpdateChildNotificationPreference).toHaveBeenCalledWith(child.id, preference, options);
   });
 
@@ -227,13 +248,13 @@ describe("child CRUD adapter", () => {
 
 describe("personalized meals and notification history adapters", () => {
   it("uses each personalized meal endpoint and preserves collecting and empty responses", async () => {
-    const collecting = { childId: "child-1", schoolId: "school-1", rangeStart: "2026-09-23", rangeEnd: "2026-09-23", collectionStatus: "COLLECTING", retryAfterSeconds: 3, meals: [], pendingTargets: [{ mealDate: "2026-09-23", mealType: "LUNCH" }] };
+    const collecting = { childId: "child-1", schoolId: "school-1", profileVersion: 1, rangeStart: "2026-09-23", rangeEnd: "2026-09-23", collectionStatus: "COLLECTING", allergenStatus: "UNSET" as const, retryAfterSeconds: 3, meals: [], pendingTargets: [{ mealDate: "2026-09-23", mealType: "LUNCH" }] };
     const completed = { ...collecting, collectionStatus: "COMPLETED", retryAfterSeconds: 0, pendingTargets: [] };
     vi.mocked(requestPersonalizedTodayMeal).mockResolvedValue(collecting);
     vi.mocked(requestPersonalizedDailyMeal).mockResolvedValue(completed);
     vi.mocked(requestPersonalizedWeeklyMeals).mockResolvedValue({ ...completed, rangeEnd: "2026-09-27" });
 
-    await expect(getPersonalizedMeals("child-1", "today", "2026-09-23")).resolves.toMatchObject({ collectionStatus: "COLLECTING", retryAfterSeconds: 3, meals: [] });
+    await expect(getPersonalizedMeals("child-1", "today", "2026-09-23")).resolves.toMatchObject({ collectionStatus: "COLLECTING", allergenStatus: "UNSET", retryAfterSeconds: 3, meals: [] });
     await expect(getPersonalizedMeals("child-1", "daily", "2026-09-22")).resolves.toMatchObject({ rangeStart: "2026-09-23", collectionStatus: "COMPLETED", meals: [] });
     await expect(getPersonalizedMeals("child-1", "weekly", "2026-09-22")).resolves.toMatchObject({ rangeEnd: "2026-09-27", collectionStatus: "COMPLETED" });
 

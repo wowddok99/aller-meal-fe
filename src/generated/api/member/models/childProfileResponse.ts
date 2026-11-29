@@ -14,4 +14,5 @@ export interface ChildProfileResponse {
   schoolId?: string;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }

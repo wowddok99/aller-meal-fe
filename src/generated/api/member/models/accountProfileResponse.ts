@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { AccountProfileResponseRole } from "./accountProfileResponseRole";
+import type { AccountProfileResponseUsageType } from "./accountProfileResponseUsageType";
 import type { AccountProfileResponseUserStatus } from "./accountProfileResponseUserStatus";
 
 export interface AccountProfileResponse {
@@ -14,4 +15,6 @@ export interface AccountProfileResponse {
   email: string;
   userStatus: AccountProfileResponseUserStatus;
   role: AccountProfileResponseRole;
+  /** @nullable */
+  usageType: AccountProfileResponseUsageType;
 }
