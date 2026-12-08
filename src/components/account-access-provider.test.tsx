@@ -55,7 +55,7 @@ import { ACCOUNT_STATUS_CHANGED_EVENT } from "@/shared/account/account-status-ev
 
 const active: AccountProfileResponse = { displayName: "하늘", email: "member@example.test", userStatus: "ACTIVE", role: "MEMBER", usageType: null };
 const pending: AccountProfileResponse = { ...active, userStatus: "WITHDRAWAL_PENDING" };
-type Value = { access?: Pick<AccountProfileResponse, "role" | "userStatus">; profile?: AccountProfileResponse; isAuthenticated?: boolean };
+type Value = { access?: Pick<AccountProfileResponse, "role" | "userStatus">; profile?: AccountProfileResponse; isAuthenticated?: boolean; sessionChecking: boolean; profileLoading: boolean; sessionCheckFailed: boolean };
 
 function renderProvider() {
   harness.index = 0;
@@ -151,6 +151,80 @@ describe("persistent account access effects", () => {
     expect(harness.replace).toHaveBeenCalledWith("/account/withdrawal");
   });
 
+  it("clears a transition wait when another tab finishes with a changed session", async () => {
+    renderProvider();
+    await settle();
+    sessionPending(true);
+    markerChanged();
+    await settle();
+    expect((harness.context as Value).sessionChecking).toBe(true);
+    window.dispatchEvent(new Event("changed"));
+    const changed = await settle();
+    expect(changed.profile).toBeUndefined();
+    expect(changed.access).toBeUndefined();
+    expect(changed.isAuthenticated).toBeUndefined();
+    expect(changed.sessionChecking).toBe(false);
+    expect(changed.profileLoading).toBe(false);
+    expect(changed.sessionCheckFailed).toBe(true);
+    harness.pathname = "/auth/login";
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ authenticated: false })));
+    renderProvider();
+    const login = await settle();
+    expect(login.sessionChecking).toBe(false);
+    expect(login.isAuthenticated).toBe(false);
+    expect(body()).toBe("protected body");
+  });
+
+  it("does not run a storage recheck queued before the same event reports a session change", async () => {
+    renderProvider();
+    await settle();
+    sessionPending(true);
+    const callsBefore = vi.mocked(fetch).mock.calls.length;
+    const observer = () => window.dispatchEvent(new Event("changed"));
+    window.addEventListener("storage", observer, { once: true });
+    markerChanged();
+    const changed = await settle();
+    expect(fetch).toHaveBeenCalledTimes(callsBefore);
+    expect(changed.isAuthenticated).toBeUndefined();
+    expect(changed.sessionChecking).toBe(false);
+    expect(changed.sessionCheckFailed).toBe(true);
+    markerChanged();
+    await settle();
+    expect(fetch).toHaveBeenCalledTimes(callsBefore);
+    expect((harness.context as Value).sessionChecking).toBe(false);
+  });
+
+  it("ignores a late authenticated session response when the other tab changes sessions", async () => {
+    const delayed = defer<Response>();
+    vi.mocked(fetch).mockReturnValueOnce(delayed.promise);
+    renderProvider();
+    await settle();
+    sessionPending(true);
+    window.addEventListener("storage", () => window.dispatchEvent(new Event("changed")), { once: true });
+    markerChanged();
+    await settle();
+    delayed.resolve(new Response(JSON.stringify({ authenticated: true })));
+    const changed = await settle();
+    expect(changed.isAuthenticated).toBeUndefined();
+    expect(changed.profile).toBeUndefined();
+    expect(changed.access).toBeUndefined();
+    expect(changed.sessionChecking).toBe(false);
+    expect(harness.profile).not.toHaveBeenCalled();
+  });
+
+  it("ignores the same storage event when the session observer fires first", async () => {
+    window.addEventListener("storage", () => window.dispatchEvent(new Event("changed")), { once: true });
+    renderProvider();
+    await settle();
+    sessionPending(true);
+    const callsBefore = vi.mocked(fetch).mock.calls.length;
+    markerChanged();
+    const changed = await settle();
+    expect(fetch).toHaveBeenCalledTimes(callsBefore);
+    expect(changed.sessionChecking).toBe(false);
+    expect(changed.isAuthenticated).toBeUndefined();
+  });
+
   it("settles an unknown session error into the existing public shell instead of an endless spinner", async () => {
     renderProvider();
     await settle();
@@ -197,7 +271,7 @@ describe("persistent account access effects", () => {
     expect(harness.replace).not.toHaveBeenCalled();
   });
 
-  it("clears old identity and access on a session change and ignores its late profile response", async () => {
+  it("does not restore access from a late refresh after a session change", async () => {
     const oldRequest = defer<AccountProfileResponse>();
     harness.profile.mockReturnValueOnce(oldRequest.promise);
     renderProvider();
@@ -211,8 +285,9 @@ describe("persistent account access effects", () => {
     await settle();
     oldRequest.resolve({ ...pending, role: "ADMIN" });
     state = await settle();
-    expect(state.profile?.email).toBe("new@example.test");
-    expect(state.access).toEqual({ userStatus: "ACTIVE", role: "MEMBER" });
+    expect(state.profile).toBeUndefined();
+    expect(state.access).toBeUndefined();
+    expect(state.sessionCheckFailed).toBe(true);
     expect(harness.replace).not.toHaveBeenCalled();
   });
 
