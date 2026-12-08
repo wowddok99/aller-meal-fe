@@ -10,12 +10,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { AuthApiError, getAuthErrorMessage, login, requestEmailVerification, type LoginResponse } from "@/lib/auth-api";
 import { getAccountProfile } from "@/generated/api/member";
 import { ApiNotice } from "@/components/api-notice";
 import { PageHeading } from "@/components/page-heading";
 import { getLoginSuccessDestination } from "@/shared/api/session-expired-redirect";
+import { API_SESSION_CHANGED_EVENT } from "@/shared/api/orval-mutator";
 
 type FieldErrors = { email?: string; password?: string };
 
@@ -70,6 +71,18 @@ export function LoginForm() {
   const loginResult = useRef<LoginResponse | null>(null);
   const submitPending = useRef(false);
   const resendPending = useRef(false);
+  const sessionGeneration = useRef(0);
+
+  useEffect(() => {
+    const onSessionChanged = () => {
+      sessionGeneration.current += 1;
+      loginResult.current = null;
+      setLoginCompleted(false);
+      setErrorMessage("");
+    };
+    window.addEventListener(API_SESSION_CHANGED_EVENT, onSessionChanged);
+    return () => window.removeEventListener(API_SESSION_CHANGED_EVENT, onSessionChanged);
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -85,18 +98,23 @@ export function LoginForm() {
 
     submitPending.current = true;
     setIsSubmitting(true);
+    const generation = sessionGeneration.current;
     try {
       if (!loginResult.current) {
-        loginResult.current = await login({ email: normalizedEmail, password, rememberMe });
+        const result = await login({ email: normalizedEmail, password, rememberMe });
+        if (generation !== sessionGeneration.current) return;
+        loginResult.current = result;
         setLoginCompleted(true);
         setPassword("");
       }
       const response = loginResult.current;
       const profile = response.userStatus === "WITHDRAWAL_PENDING" ? undefined : await getAccountProfile({ cache: "no-store" });
+      if (generation !== sessionGeneration.current) return;
       const next = new URLSearchParams(window.location.search).get("next");
       router.push(getLoginSuccessDestination(response, next, window.location.origin, profile));
       router.refresh();
     } catch (error) {
+      if (generation !== sessionGeneration.current) return;
       if (loginResult.current) {
         if (error instanceof AuthApiError && (error.status === 401 || error.sessionExpired || ["SESSION_CHANGED", "SESSION_INACTIVE"].includes(error.code))) {
           loginResult.current = null;

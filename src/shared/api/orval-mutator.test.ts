@@ -114,6 +114,26 @@ describe("authentication transitions", () => {
     expect(JSON.parse(values.get(markerKey) ?? "{}")).toEqual(other);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("allows explicit login after a failed login leaves an unmatched pending marker and reload", async () => {
+    values.clear();
+    resetOrvalMutatorForTests();
+    const other = { sessionId: "session-b", userId: "user-b" };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/v1/auth/session-status") return json(other);
+      throw new Error("A protected request must not be sent under an unmatched session");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const failure = new ApiClientError({ status: 403, code: "CSRF_VALIDATION_FAILED", message: "invalid csrf" });
+    await expect(withAuthSessionTransition(async () => { throw failure; }, "login")).rejects.toBe(failure);
+    expect(JSON.parse(values.get(markerKey) ?? "{}")).toMatchObject({ pending: true });
+    resetOrvalMutatorForTests();
+    await expect(orvalFetch("/api/v1/children", { method: "POST" })).rejects.toMatchObject({ code: "SESSION_CHANGED" });
+    const replacement = { sessionId: "session-c", userId: "user-c" };
+    fetchMock.mockImplementation(async () => json(replacement));
+    await expect(withAuthSessionTransition(async () => replacement, "login")).resolves.toEqual(replacement);
+    expect(JSON.parse(values.get(markerKey) ?? "{}")).toMatchObject(replacement);
+  });
 });
 
 afterEach(() => {

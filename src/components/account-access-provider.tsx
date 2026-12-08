@@ -63,8 +63,9 @@ export function AccountAccessProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     let disposed = false;
     let recheckScheduled = false;
+    let sessionChanged = false;
     async function loadSession() {
-      if (sessionTransitionPending.current) return;
+      if (sessionChanged || sessionTransitionPending.current) return;
       const generation = ++sessionLoadGeneration.current;
       setProfile(undefined);
       setProfileFailure(undefined);
@@ -148,12 +149,17 @@ export function AccountAccessProvider({ children }: { children: React.ReactNode 
       recheckScheduled = true;
       queueMicrotask(() => {
         recheckScheduled = false;
-        if (!disposed && !sessionTransitionPending.current) void loadSession();
+        if (!disposed && !sessionChanged && !sessionTransitionPending.current) void loadSession();
       });
     }
     function onChanged() {
+      sessionChanged = true;
+      sessionTransitionPending.current = false;
       hideProfile();
-      scheduleRecheck();
+      setProfileLoading(false);
+      setSessionChecking(false);
+      setIsAuthenticated(undefined);
+      setSessionCheckFailed(true);
     }
     function onUncertain() {
       hideProfile();
@@ -163,6 +169,7 @@ export function AccountAccessProvider({ children }: { children: React.ReactNode 
       setSessionCheckFailed(true);
     }
     function onPending(event: Event) {
+      if (sessionChanged) return;
       if ((event as CustomEvent<boolean>).detail === true) {
         sessionTransitionPending.current = true;
         hideProfile();
@@ -172,7 +179,10 @@ export function AccountAccessProvider({ children }: { children: React.ReactNode 
       }
     }
     function onStorage(event: StorageEvent) {
-      if (event.key === null || event.key.includes("session")) onChanged();
+      if (!sessionChanged && (event.key === null || event.key.includes("session"))) {
+        hideProfile();
+        scheduleRecheck();
+      }
     }
     void loadSession();
     window.addEventListener("storage", onStorage);
