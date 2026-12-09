@@ -16,6 +16,7 @@ vi.mock("./orval-mutator", () => ({
   API_SESSION_EXPIRED_EVENT: "expired", API_SESSION_PENDING_EVENT: "pending", API_SESSION_UNCERTAIN_EVENT: "uncertain",
   observeAuthSessionTransition: () => {},
 }));
+vi.mock("@/components/modal-body-text", () => ({ ModalBodyText: "p" }));
 import { ApiClientProvider } from "./api-client-provider";
 
 type Node = ReactElement<{ children?: ReactNode; onClick?: () => void; href?: string }>;
@@ -40,6 +41,20 @@ beforeEach(() => {
 afterEach(() => { for (const cleanup of state.cleanups) cleanup(); vi.unstubAllGlobals(); });
 
 describe("session change 안내", () => {
+  it.each([
+    ["로그인 상태 변경", "changed", undefined],
+    ["저장 공간 접근 불가", "changed", "storage"],
+    ["로그인 상태 변경 중", "pending", true],
+    ["로그인 상태 확인 불가", "uncertain", undefined],
+    ["요청 결과 미확인", "mutation-unknown", undefined],
+  ])("%s 안내의 두 문장을 같은 문단의 줄바꿈으로 표시한다", (_name, name, detail) => {
+    Object.assign(window.location, { pathname: name === "pending" ? "/children" : "/auth/login" });
+    window.dispatchEvent(new CustomEvent(name, { detail }));
+    const description = descendants(render()).find((node) => (node.props as { id?: string }).id === "session-changed-description");
+    const elements = descendants(description ?? null);
+    expect(elements.filter((node) => node.type === "p")).toHaveLength(1);
+    expect(elements.filter((node) => node.type === "br")).toHaveLength(1);
+  });
   it("로그인 화면에서 새로고침 없이 로그인 폼으로 돌아갈 수 있다", () => {
     changed();
     const dialog = descendants(render());
@@ -54,5 +69,11 @@ describe("session change 안내", () => {
     changed();
     const link = descendants(render()).find((node) => node.type === "a" && node.props.children === "다시 로그인");
     expect(link?.props.href).toBe("/auth/login?next=%2Fchildren%3Fdate%3D1");
+  });
+  it("다른 화면의 변경 안내에서 다시 로그인과 작성 내용 경고를 별도 줄로 표시한다", () => {
+    Object.assign(window.location, { pathname: "/children" });
+    changed();
+    const description = descendants(render()).find((node) => (node.props as { id?: string }).id === "session-changed-description");
+    expect(descendants(description ?? null).filter((node) => node.type === "br")).toHaveLength(2);
   });
 });

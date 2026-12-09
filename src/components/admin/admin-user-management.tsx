@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalBodyText } from "@/components/modal-body-text";
+
 import { SuccessToast, useSuccessToast } from "@/components/success-toast";
 
 import { RefreshCw, ChevronLeft, ChevronRight, LoaderCircle, MoreVertical, Search, UsersRound } from "lucide-react";
@@ -141,13 +143,13 @@ function ActionDialog({
           </h2>
         </div>
         {requestError ? <>
-          <div className="mt-5"><ApiNotice title={resultUnknown ? "변경 결과를 확인하지 못했습니다." : "변경 요청을 완료하지 못했습니다."}>{resultUnknown ? "확인을 누르면 현재 사용자 상태를 다시 확인합니다." : requestError}</ApiNotice></div>
+          <div className="mt-5"><ApiNotice modal continuation={resultUnknown} title={resultUnknown ? "변경 결과를 확인하지 못했습니다." : "변경 요청을 완료하지 못했습니다."}>{resultUnknown ? "확인을 누르면 현재 사용자 상태를 다시 확인합니다." : requestError}</ApiNotice></div>
           <div className="-mx-6 -mb-6 mt-5 flex justify-end border-t border-zinc-200 px-6 py-4 dark:border-zinc-800"><button ref={cancelButtonRef} autoFocus type="button" onClick={onClose} className={`inline-flex h-11 min-w-16 items-center justify-center gap-1.5 rounded-[10px] bg-mint-500 px-4 text-sm font-extrabold text-white hover:bg-mint-600 ${focusRing}`}>확인</button></div>
         </> : <>
         <div className="mt-5">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">
+          <ModalBodyText className="text-sm text-zinc-600 dark:text-zinc-300">
             {title} 사유를 입력해 주세요.
-          </p>
+          </ModalBodyText>
         </div>
         <label
           htmlFor="admin-user-action-reason"
