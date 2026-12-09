@@ -70,7 +70,7 @@ function CollectionJobDetailForSelection({ selectedId, refreshList }: { selected
     {operation.authStatus === 401 ? <Link className={`${collectionButtonStyle} mt-3`} href={`/auth/login?next=${encodeURIComponent(selectedId ? collectionJobHref(selectedId) : "/admin/collection-jobs")}`}>로그인</Link> : null}
   </section>
   {confirmation && canConfirm ? <CollectionRequestConfirmation job={confirmation.job} kind={confirmation.kind} onClose={closeConfirmation} onConfirm={confirmRequest} /> : null}
-  {operation.notice && (operation.notice.kind === "accepted" || !operation.processing) && !confirmation ? <CollectionRequestResult title={operation.notice.title || "결과 확인 안내"} message={operation.notice.text} description={operation.notice.description} onClose={operation.dismiss} /> : null}</>;
+  {operation.notice && (operation.notice.kind === "accepted" || !operation.processing) && !confirmation ? <CollectionRequestResult title={operation.notice.title || "결과 확인 안내"} message={operation.notice.text} description={operation.notice.description} continuation={operation.notice.error && Boolean(operation.notice.description)} onClose={operation.dismiss} /> : null}</>;
 }
 
 function CollectionActionMenu({ label, disabled, processing, onAction }: { label: string; disabled: boolean; processing: boolean; onAction: () => void }) {

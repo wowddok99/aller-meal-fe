@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalBodyText } from "@/components/modal-body-text";
+
 import { LoginLink } from "@/components/auth/login-link";
 
 import { SuccessToast, useSuccessToast } from "@/components/success-toast";
@@ -175,10 +177,10 @@ export function ChildrenList({ requestedChildId, allergenSaved, settingsSaved }:
         </div>
         <div key={deleteError ? "result" : "confirmation"} className="px-6 pb-6 pt-5">
           {deleteError ? <>
-            <div id="delete-description"><ApiNotice title={deleteOutcomeUnknown ? "삭제 결과를 확인하지 못했습니다." : "자녀 정보를 삭제하지 못했습니다."}>{deleteOutcomeUnknown ? "변경 사항을 확인한 뒤 다시 시도해 주세요." : deleteError}</ApiNotice></div>
+            <div id="delete-description"><ApiNotice modal continuation={deleteOutcomeUnknown} title={deleteOutcomeUnknown ? "삭제 결과를 확인하지 못했습니다." : "자녀 정보를 삭제하지 못했습니다."}>{deleteOutcomeUnknown ? "변경 사항을 확인한 뒤 다시 시도해 주세요." : deleteError}</ApiNotice></div>
             <div className="-mx-6 -mb-6 mt-5 flex justify-end border-t border-zinc-200 px-6 py-4 dark:border-zinc-800"><button ref={deleteCancelRef} autoFocus type="button" onClick={() => void confirmDeleteDialog()} className="inline-flex h-11 min-w-16 items-center justify-center rounded-[10px] bg-mint-500 px-4 text-sm font-extrabold text-white hover:bg-mint-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2">확인</button></div>
           </> : <>
-            <p id="delete-description" className="text-sm leading-5 text-zinc-900 dark:text-zinc-100">자녀 정보를 삭제하시겠습니까?<br />알레르기 및 알림 설정도 함께 삭제됩니다.</p>
+            <ModalBodyText id="delete-description" className="text-sm text-zinc-900 dark:text-zinc-100">자녀 정보를 삭제하시겠습니까?<br />알레르기 및 알림 설정도 함께 삭제됩니다.</ModalBodyText>
             <div className="-mx-6 -mb-6 mt-5 flex flex-wrap justify-end gap-3 border-t border-zinc-200 px-6 py-4 dark:border-zinc-800">
               <button ref={deleteCancelRef} type="button" disabled={deleting} onClick={closeDeleteDialog} className="h-11 min-w-16 rounded-[10px] border border-zinc-300 px-4 text-sm font-bold transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900">취소</button>
               <button type="button" disabled={deleting} onClick={() => void confirmDeleteDialog()} className="inline-flex h-11 min-w-16 items-center justify-center rounded-[10px] bg-red-600 px-4 text-sm font-extrabold text-white transition-colors hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 disabled:opacity-50">{deleting ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">삭제 중</span></> : "확인"}</button>

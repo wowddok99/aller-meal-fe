@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalBodyText } from "@/components/modal-body-text";
+
 import { runMutationDialogAction } from "@/components/mutation-dialog-action";
 import { ApiNotice } from "@/components/api-notice";
 
@@ -35,6 +37,16 @@ function errorMessage(error: MemberApiError, action: WithdrawalAction) {
   return error.message;
 }
 
+export function withdrawalRequestError(reason: unknown) {
+  if (!(reason instanceof MemberApiError)) return { detail: "회원 탈퇴를 예약하지 못했습니다.", nextAction: "잠시 후 다시 시도해 주세요.", guidance: true };
+  if (reason.status === 429) return { detail: "요청이 많습니다.", nextAction: "잠시 후 다시 시도해 주세요.", guidance: true };
+  return { detail: errorMessage(reason, "request"), nextAction: "", guidance: reason.status === 403 };
+}
+
+export function WithdrawalRequestErrorDetail({ detail, nextAction }: { detail: string; nextAction: string }) {
+  return <>{detail}{nextAction ? <><br />{nextAction}</> : null}</>;
+}
+
 function formatWithdrawalDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -56,6 +68,8 @@ export function AccountWithdrawalPage() {
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [outcomeUnknown, setOutcomeUnknown] = useState(false);
+  const [errorGuidance, setErrorGuidance] = useState(false);
+  const [errorNextAction, setErrorNextAction] = useState("");
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const cancelBackButtonRef = useRef<HTMLButtonElement>(null);
   const withdrawalLoadGeneration = useRef(0);
@@ -113,6 +127,7 @@ export function AccountWithdrawalPage() {
     const generation = ++mutationGeneration.current;
     setPending(true);
     setError("");
+    setErrorNextAction("");
     setNotice("");
     try {
       const response = await requestAccountWithdrawal({ mutationErrorDisplay: "local" });
@@ -123,11 +138,10 @@ export function AccountWithdrawalPage() {
     } catch (reason) {
       if (generation !== mutationGeneration.current) return;
       setOutcomeUnknown(reason instanceof MemberApiError && reason.code === "MUTATION_RESULT_UNKNOWN");
-      setError(
-        reason instanceof MemberApiError
-          ? errorMessage(reason, "request")
-          : "회원 탈퇴를 예약하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      );
+      const requestError = withdrawalRequestError(reason);
+      setErrorGuidance(requestError.guidance);
+      setErrorNextAction(requestError.nextAction);
+      setError(requestError.detail);
     } finally {
       if (generation === mutationGeneration.current) {
         pendingRef.current = false;
@@ -326,7 +340,7 @@ export function AccountWithdrawalPage() {
 
       <ModalDialog open={confirmingCancellation && Boolean(withdrawal)} onClose={() => setConfirmingCancellation(false)} initialFocusRef={cancelBackButtonRef} labelledBy="withdrawal-cancel-title" describedBy="withdrawal-cancel-description">
         <div className="border-b border-zinc-200 px-6 pb-4 pt-6 dark:border-zinc-800"><h2 id="withdrawal-cancel-title" className="break-keep text-xl font-extrabold">탈퇴 예약을 취소할까요?</h2></div>
-        <div className="px-6 py-5"><p id="withdrawal-cancel-description" className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">확인하면 예약된 회원 탈퇴가 취소됩니다.</p></div>
+        <div className="px-6 py-5"><ModalBodyText id="withdrawal-cancel-description" className="text-sm text-zinc-600 dark:text-zinc-300">확인하면 예약된 회원 탈퇴가 취소됩니다.</ModalBodyText></div>
         <div className="flex flex-wrap justify-end gap-3 border-t border-zinc-200 px-6 py-4 dark:border-zinc-800">
           <button ref={cancelBackButtonRef} type="button" onClick={() => setConfirmingCancellation(false)} className="h-11 min-w-16 rounded-[10px] border border-zinc-300 px-4 text-sm font-bold transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900">취소</button>
           <button type="button" onClick={() => void handleCancellation()} className="inline-flex h-11 min-w-16 items-center justify-center rounded-[10px] bg-mint-500 px-4 text-sm font-extrabold text-white transition-colors hover:bg-mint-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 disabled:opacity-50">확인</button>
@@ -337,10 +351,10 @@ export function AccountWithdrawalPage() {
         <div className="border-b border-zinc-200 px-6 pb-4 pt-6 dark:border-zinc-800"><h2 id="withdrawal-confirm-title" className="break-keep text-xl font-extrabold">{error ? "회원 탈퇴 예약 안내" : "회원 탈퇴를 예약할까요?"}</h2></div>
         <div key={error ? "result" : "confirmation"} className={error ? undefined : "px-6 pb-6 pt-5"}>
           {error ? <>
-            <div id="withdrawal-confirm-description" className="px-6 py-5"><ApiNotice title={outcomeUnknown ? "탈퇴 예약 결과를 확인하지 못했습니다." : "탈퇴 예약 요청을 완료하지 못했습니다."}>{outcomeUnknown ? "확인을 누르면 현재 상태를 다시 확인합니다." : error}</ApiNotice></div>
+            <div id="withdrawal-confirm-description" className="px-6 py-5"><ApiNotice modal continuation={outcomeUnknown || errorGuidance} title={outcomeUnknown ? "탈퇴 예약 결과를 확인하지 못했습니다." : "탈퇴 예약 요청을 완료하지 못했습니다."}>{outcomeUnknown ? "확인을 누르면 현재 상태를 다시 확인합니다." : <WithdrawalRequestErrorDetail detail={error} nextAction={errorNextAction} />}</ApiNotice></div>
             <div className="flex justify-end border-t border-zinc-200 px-6 py-4 dark:border-zinc-800"><button ref={backButtonRef} autoFocus type="button" onClick={() => void confirmWithdrawalDialog()} className="inline-flex h-11 min-w-16 items-center justify-center rounded-[10px] bg-mint-500 px-4 text-sm font-extrabold text-white hover:bg-mint-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2">확인</button></div>
           </> : <>
-            <p id="withdrawal-confirm-description" className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">예약 후 예정일 전까지는 이 화면에서 직접 취소할 수 있습니다.</p>
+            <ModalBodyText id="withdrawal-confirm-description" className="text-sm text-zinc-600 dark:text-zinc-300">예약 후 예정일 전까지는 이 화면에서 직접 취소할 수 있습니다.</ModalBodyText>
             <div className="-mx-6 -mb-6 mt-5 flex flex-wrap justify-end gap-3 border-t border-zinc-200 px-6 py-4 dark:border-zinc-800">
               <button ref={backButtonRef} type="button" disabled={pending} onClick={closeWithdrawalDialog} className="h-11 min-w-16 rounded-[10px] border border-zinc-300 px-4 text-sm font-bold transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900">취소</button>
               <button type="button" disabled={pending} onClick={() => void confirmWithdrawalDialog()} className="inline-flex h-11 min-w-16 items-center justify-center rounded-[10px] bg-mint-500 px-4 text-sm font-extrabold text-white transition-colors hover:bg-mint-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 disabled:opacity-50">{pending ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">처리 중</span></> : "확인"}</button>
